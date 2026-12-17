@@ -1,0 +1,25 @@
+// Erro com status HTTP, tratado pelo errorHandler em app.js
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function texto(valor) {
+  return typeof valor === "string" ? valor.trim() : "";
+}
+
+export function emailValido(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+export function normalizarEmail(email) {
+  return texto(email).toLowerCase();
+}
+
+// Filtro Prisma para comparar emails sem diferenciar maiúsculas/minúsculas
+// (contas antigas podem ter sido salvas com letras maiúsculas).
+export function filtroEmail(email) {
+  return { equals: email, mode: "insensitive" };
+}

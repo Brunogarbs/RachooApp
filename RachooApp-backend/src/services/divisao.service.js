@@ -1,93 +1,84 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../lib/prisma.js";
+import { paraCentavos, paraReais } from "../utils/dinheiro.js";
 
-const prisma = new PrismaClient();
+function dadosPessoa(p) {
+  return { id: p.id, nome: p.nome, pixTipo: p.pixTipo, pixChave: p.pixChave };
+}
 
-export async function calcularDivisaoFinal(eventoId) {
-  // 1️⃣ Buscar todas as pessoas do evento
-  const pessoas = await prisma.pessoa.findMany({
-    where: { eventoId }
-  });
-
-  // 2️⃣ Buscar todas as divisões do evento
-  const divisoes = await prisma.divisao.findMany({
-    where: {
-      gasto: {
-        eventoId
-      }
-    },
-    include: {
-      pessoa: true,
-      gasto: {
-        include: { pagoPor: true }
-      }
-    }
-  });
-
-  // 3️⃣ Mapear saldos
-  const saldoMap = {};
-
-  pessoas.forEach(p => {
-    saldoMap[p.id] = {
-      pessoa: p,
-      saldo: 0
-    };
-  });
-
-  // 4️⃣ Calcular saldos
-  for (const d of divisoes) {
-    saldoMap[d.pessoaId].saldo -= d.valor;
-  }
-
-  // 4.2 Quem pagou (valor REAL do gasto)
-  const gastos = await prisma.gasto.findMany({
-    where: { eventoId }
-  });
+// Calcula, em centavos, quanto cada pessoa pagou e quanto consumiu
+export function calcularSaldos(pessoas, gastos) {
+  const mapa = new Map(
+    pessoas.map(p => [p.id, { pessoa: p, pagou: 0, devia: 0 }])
+  );
 
   for (const gasto of gastos) {
-    saldoMap[gasto.pagoPorId].saldo += gasto.valor;
-  }
+    const pagador = mapa.get(gasto.pagoPorId);
+    if (pagador) pagador.pagou += paraCentavos(gasto.valor);
 
-  // 5️⃣ Separar quem deve e quem recebe
-  const devedores = [];
-  const credores = [];
-
-  Object.values(saldoMap).forEach(item => {
-    if (item.saldo < 0) devedores.push(item);
-    if (item.saldo > 0) credores.push(item);
-  });
-
-  // 6️⃣ Gerar transferências
-  const transferencias = [];
-
-  for (const credor of credores) {
-    let saldoCredor = credor.saldo;
-
-    for (const devedor of devedores) {
-      if (saldoCredor <= 0) break;
-      if (devedor.saldo >= 0) continue;
-
-      const valor = Math.min(
-        saldoCredor,
-        Math.abs(devedor.saldo)
-      );
-
-      transferencias.push({
-        de: {
-          nome: devedor.pessoa.nome,
-          pixTipo: devedor.pessoa.pixTipo,
-          pixChave: devedor.pessoa.pixChave
-        },
-        para: {
-          nome: credor.pessoa.nome,
-          pixTipo: credor.pessoa.pixTipo,
-          pixChave: credor.pessoa.pixChave
-        },
-        valor: Number(valor.toFixed(2))
-      });
-
-      saldoCredor -= valor;
-      devedor.saldo += valor;
+    for (const d of gasto.divisoes) {
+      const participante = mapa.get(d.pessoaId);
+      if (participante) participante.devia += paraCentavos(d.valor);
     }
   }
+
+  return [...mapa.values()].map(item => ({
+    ...item,
+    saldo: item.pagou - item.devia
+  }));
+}
+
+// Gera as transferências para zerar os saldos.
+// Estratégia gulosa: o maior devedor paga o maior credor, o que reduz
+// bastante o número de transferências.
+export function gerarTransferencias(saldos) {
+  const devedores = saldos
+    .filter(s => s.saldo < 0)
+    .map(s => ({ pessoa: s.pessoa, valor: -s.saldo }))
+    .sort((a, b) => b.valor - a.valor);
+
+  const credores = saldos
+    .filter(s => s.saldo > 0)
+    .map(s => ({ pessoa: s.pessoa, valor: s.saldo }))
+    .sort((a, b) => b.valor - a.valor);
+
+  const transferencias = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < devedores.length && j < credores.length) {
+    const devedor = devedores[i];
+    const credor = credores[j];
+    const valor = Math.min(devedor.valor, credor.valor);
+
+    transferencias.push({
+      de: dadosPessoa(devedor.pessoa),
+      para: dadosPessoa(credor.pessoa),
+      valor: paraReais(valor)
+    });
+
+    devedor.valor -= valor;
+    credor.valor -= valor;
+    if (devedor.valor === 0) i++;
+    if (credor.valor === 0) j++;
+  }
+
   return transferencias;
+}
+
+export async function buscarDadosEvento(eventoId) {
+  const [pessoas, gastos] = await Promise.all([
+    prisma.pessoa.findMany({ where: { eventoId }, orderBy: { nome: "asc" } }),
+    prisma.gasto.findMany({
+      where: { eventoId },
+      include: { pagoPor: true, divisoes: { include: { pessoa: true } } },
+      orderBy: { createdAt: "desc" }
+    })
+  ]);
+
+  return { pessoas, gastos };
+}
+
+export async function calcularDivisaoFinal(eventoId) {
+  const { pessoas, gastos } = await buscarDadosEvento(eventoId);
+  return gerarTransferencias(calcularSaldos(pessoas, gastos));
 }

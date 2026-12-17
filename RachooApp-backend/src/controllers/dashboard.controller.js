@@ -1,9 +1,9 @@
 import { gerarDashboardEvento } from "../services/dashboard.service.js";
+import { buscarEventoDoUsuario } from "../utils/acesso.js";
 
 export async function dashboardEvento(req, res) {
-  const { eventoId } = req.params;
+  const evento = await buscarEventoDoUsuario(req.params.eventoId, req.userId);
+  const dashboard = await gerarDashboardEvento(evento.id);
 
-  const dashboard = await gerarDashboardEvento(eventoId);
-
-  return res.json(dashboard);
+  return res.json({ evento: { id: evento.id, nome: evento.nome }, ...dashboard });
 }

@@ -1,165 +1,150 @@
 import { useEffect, useState } from "react";
-import api from "../api/api";
+import api, { mensagemErro } from "../api/api";
 
-export default function EventoFormModal({
-  aberto,
-  modo, // "create" | "edit"
-  eventoId,
-  onClose,
-  onSuccess
-}) {
+const PIX_TIPOS = [
+  { value: "CPF", label: "CPF" },
+  { value: "EMAIL", label: "Email" },
+  { value: "TELEFONE", label: "Telefone" },
+  { value: "CHAVE_ALEATORIA", label: "Chave Aleatória" }
+];
+
+const pessoaVazia = { nome: "", email: "", pixTipo: "", pixChave: "" };
+
+function PixSelect({ value, onChange }) {
+  return (
+    <select value={value || ""} onChange={e => onChange(e.target.value)}>
+      <option value="">Tipo do PIX</option>
+      {PIX_TIPOS.map(t => (
+        <option key={t.value} value={t.value}>{t.label}</option>
+      ))}
+    </select>
+  );
+}
+
+// O modal é montado só quando aberto (ver render no final), então o estado
+// sempre começa limpo e não precisamos "resetar" nada num useEffect.
+function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
   const [nome, setNome] = useState("");
-  const [pessoas, setPessoas] = useState([]);
-  const [pessoasTemp, setPessoasTemp] = useState([]);
-  const [nomePessoa, setNomePessoa] = useState("");
-  const [emailPessoa, setEmailPessoa] = useState("");
-  const [pixTipoPessoa, setPixTipoPessoa] = useState("");
-  const [pixChavePessoa, setPixChavePessoa] = useState("");
+  const [pessoas, setPessoas] = useState([]); // modo edit: vindas da API
+  const [pessoasTemp, setPessoasTemp] = useState([]); // modo create: ainda não salvas
+  const [novaPessoa, setNovaPessoa] = useState(pessoaVazia);
   const [pessoaEditando, setPessoaEditando] = useState(null);
+  const [versaoPessoas, setVersaoPessoas] = useState(0);
+  const [salvando, setSalvando] = useState(false);
 
-  // Pegar userId do token
-  const token = localStorage.getItem("token");
-  const userId = token ? JSON.parse(atob(token.split(".")[1])).id : null;
-
-  // Estado para armazenar os dados do usuário logado
-  const [usuarioLogado, setUsuarioLogado] = useState(null);
-
-  // Reset do modal ao abrir
+  // Modo create: o usuário logado entra como criador do evento
   useEffect(() => {
-    if (!aberto) return;
+    if (modo !== "create") return;
+    api.get("/me").then(({ data }) => {
+      const criador = { nome: data.nome, email: data.email, criador: true };
+      setPessoasTemp(prev => [criador, ...prev.filter(p => !p.criador)]);
+    });
+  }, [modo]);
 
-    setNome("");
-    setPessoas([]);
-    setPessoasTemp([]);
-    setNomePessoa("");
-    setEmailPessoa("");
-    setPessoaEditando(null);
-
-    if (modo === "create") {
-      carregarUsuarioLogado();
-      return;
-    }
-
-    if (modo === "edit" && eventoId) {
-      carregarEvento();
-      carregarPessoas();
-    }
-  }, [aberto, modo, eventoId]);
-
+  // Modo edit: carrega o evento
   useEffect(() => {
-    if (modo === "create" && usuarioLogado) {
-      setPessoasTemp([
-        {
-          nome: usuarioLogado.nome,
-          email: usuarioLogado.email,
-          userId: usuarioLogado.id,
-          criador: true
-        }
-      ]);
-    }
-  }, [modo, usuarioLogado]);
+    if (modo !== "edit" || !eventoId) return;
+    api.get(`/eventos/${eventoId}`).then(({ data }) => setNome(data.nome));
+  }, [modo, eventoId]);
 
-  async function carregarUsuarioLogado() {
-    const { data } = await api.get("/me");
-    setUsuarioLogado(data);
-  }
+  // Modo edit: carrega (e recarrega) as pessoas
+  useEffect(() => {
+    if (modo !== "edit" || !eventoId) return;
+    api.get(`/pessoas/evento/${eventoId}`).then(({ data }) => setPessoas(data));
+  }, [modo, eventoId, versaoPessoas]);
 
-  async function carregarEvento() {
-    const { data } = await api.get(`/eventos/${eventoId}`);
-    setNome(data.nome);
-  }
+  const recarregarPessoas = () => setVersaoPessoas(v => v + 1);
 
-  async function carregarPessoas() {
-    const { data } = await api.get(`/pessoas/evento/${eventoId}`);
-    setPessoas(data);
-  }
-
-  function adicionarPessoa(e) {
+  async function adicionarPessoa(e) {
     e.preventDefault();
-    if (!nomePessoa || !emailPessoa || !pixTipoPessoa || !pixChavePessoa) {
+    const { nome: nomeP, email, pixTipo, pixChave } = novaPessoa;
+
+    if (!nomeP || !email || !pixTipo || !pixChave) {
       alert("Informe nome, email, tipo do PIX e chave PIX");
       return;
     }
 
-    if (modo === "create") {
-      setPessoasTemp(prev => [
-        ...prev,
-        {
-          nome: nomePessoa,
-          email: emailPessoa,
-          pixTipo: pixTipoPessoa,
-          pixChave: pixChavePessoa
-        }
-      ]);
-    } else {
-      api.post("/pessoas", {
-        nome: nomePessoa,
-        email: emailPessoa,
-        pixTipo: pixTipoPessoa,
-        pixChave: pixChavePessoa,
-        eventoId
-      }).then(carregarPessoas);
+    const lista = modo === "create" ? pessoasTemp : pessoas;
+    if (lista.some(p => p.email.toLowerCase() === email.trim().toLowerCase())) {
+      alert("Já existe uma pessoa com este email no evento");
+      return;
     }
-    setNomePessoa("");
-    setEmailPessoa("");
-    setPixTipoPessoa("");
-    setPixChavePessoa("");
+
+    if (modo === "create") {
+      setPessoasTemp(prev => [...prev, { ...novaPessoa }]);
+    } else {
+      try {
+        await api.post("/pessoas", { ...novaPessoa, eventoId });
+        recarregarPessoas();
+      } catch (err) {
+        alert(mensagemErro(err));
+        return;
+      }
+    }
+
+    setNovaPessoa(pessoaVazia);
   }
 
   async function salvar() {
-    if (!nome) return;
+    if (!nome.trim()) {
+      alert("Informe o nome do evento");
+      return;
+    }
 
-    // CREATE
-    if (modo === "create") {
-      const { data } = await api.post("/eventos", { nome });
+    setSalvando(true);
+    try {
+      if (modo === "create") {
+        const { data } = await api.post("/eventos", { nome });
 
-      for (const p of pessoasTemp) {
-        await api.post("/pessoas", {
-          nome: p.nome,
-          email: p.email,
-          pixTipo: p.pixTipo,
-          pixChave: p.pixChave,
-          eventoId: data.id,
-          userId: p.userId || null
-        });
+        for (const p of pessoasTemp) {
+          await api.post("/pessoas", {
+            nome: p.nome,
+            email: p.email,
+            pixTipo: p.pixTipo,
+            pixChave: p.pixChave,
+            eventoId: data.id
+          });
+        }
+        onSuccess(data.id, modo);
+      } else {
+        await api.put(`/eventos/${eventoId}`, { nome });
+        onSuccess(eventoId, modo);
       }
-      onSuccess(data.id);
+      onClose();
+    } catch (err) {
+      alert(mensagemErro(err, "Erro ao salvar evento"));
+    } finally {
+      setSalvando(false);
     }
-
-    // EDIT
-    if (modo === "edit") {
-      await api.put(`/eventos/${eventoId}`, { nome });
-      onSuccess(eventoId);
-    }
-
-    onClose();
   }
 
   async function removerPessoa(pessoaId) {
     if (!window.confirm("Remover esta pessoa do evento?")) return;
-    await api.delete(`/pessoas/${pessoaId}`);
-    carregarPessoas();
+    try {
+      await api.delete(`/pessoas/${pessoaId}`);
+      recarregarPessoas();
+    } catch (err) {
+      alert(mensagemErro(err));
+    }
   }
 
   async function salvarPessoaEditada() {
-    if (!pessoaEditando) return;
-
-    await api.put(`/pessoas/${pessoaEditando.id}`, {
-      nome: pessoaEditando.nome,
-      email: pessoaEditando.email,
-      pixTipo: pessoaEditando.pixTipo,
-      pixChave: pessoaEditando.pixChave
-    });
-
-    setPessoaEditando(null);
-    carregarPessoas();
+    try {
+      await api.put(`/pessoas/${pessoaEditando.id}`, {
+        nome: pessoaEditando.nome,
+        email: pessoaEditando.email,
+        pixTipo: pessoaEditando.pixTipo,
+        pixChave: pessoaEditando.pixChave
+      });
+      setPessoaEditando(null);
+      recarregarPessoas();
+    } catch (err) {
+      alert(mensagemErro(err));
+    }
   }
 
-  function removerPessoaTemp(index) {
-    setPessoasTemp(prev => prev.filter((_, i) => i !== index));
-  }
-
-  if (!aberto) return null;
+  const editar = campo => e => setPessoaEditando({ ...pessoaEditando, [campo]: e.target.value });
+  const editarNova = campo => e => setNovaPessoa({ ...novaPessoa, [campo]: e.target.value });
 
   return (
     <div style={overlay}>
@@ -175,85 +160,39 @@ export default function EventoFormModal({
         <h4>Pessoas</h4>
 
         <form onSubmit={adicionarPessoa}>
-          <input
-            placeholder="Nome"
-            value={nomePessoa}
-            onChange={e => setNomePessoa(e.target.value)}
+          <input placeholder="Nome" value={novaPessoa.nome} onChange={editarNova("nome")} />
+          <input type="email" placeholder="Email" value={novaPessoa.email} onChange={editarNova("email")} />
+          <PixSelect
+            value={novaPessoa.pixTipo}
+            onChange={pixTipo => setNovaPessoa({ ...novaPessoa, pixTipo })}
           />
-
-          <input
-            placeholder="Email"
-            value={emailPessoa}
-            onChange={e => setEmailPessoa(e.target.value)}
-          />
-
-          <select
-            value={pixTipoPessoa}
-            onChange={e => setPixTipoPessoa(e.target.value)}
+          <input placeholder="Chave PIX" value={novaPessoa.pixChave} onChange={editarNova("pixChave")} />
+          <button
+            type="submit"
+            disabled={!novaPessoa.nome || !novaPessoa.email || !novaPessoa.pixTipo || !novaPessoa.pixChave}
           >
-            <option value="" disabled>
-              Selecione o tipo do PIX
-            </option>
-            <option value="CPF">CPF</option>
-            <option value="EMAIL">Email</option>
-            <option value="TELEFONE">Telefone</option>
-            <option value="CHAVE_ALEATORIA">Chave Aleatória</option>
-          </select>
-
-
-          <input
-            placeholder="Chave PIX"
-            value={pixChavePessoa}
-            onChange={e => setPixChavePessoa(e.target.value)}
-          />
-
-          <button type="submit" disabled={!nomePessoa || !emailPessoa || !pixChavePessoa || !pixTipoPessoa}>
             Adicionar
           </button>
         </form>
 
         <ul>
           {(modo === "create" ? pessoasTemp : pessoas).map((p, i) => (
-            <li key={p.id || i} style={{ marginBottom: 8 }}>
-              {pessoaEditando && pessoaEditando.id === p.id ? (
+            <li key={p.id || p.email} style={{ marginBottom: 8 }}>
+              {pessoaEditando?.id && pessoaEditando.id === p.id ? (
                 <>
-                  <input
-                    value={pessoaEditando.nome}
-                    onChange={e =>
-                      setPessoaEditando({ ...pessoaEditando, nome: e.target.value })
-                    }
+                  <input value={pessoaEditando.nome} onChange={editar("nome")} />
+                  <input value={pessoaEditando.email} onChange={editar("email")} />
+                  <PixSelect
+                    value={pessoaEditando.pixTipo}
+                    onChange={pixTipo => setPessoaEditando({ ...pessoaEditando, pixTipo })}
                   />
-
-                  <input
-                    value={pessoaEditando.email}
-                    onChange={e =>
-                      setPessoaEditando({ ...pessoaEditando, email: e.target.value })
-                    }
-                  />
-
-                  <select
-                    value={pessoaEditando.pixTipo || ""}
-                    onChange={e =>
-                      setPessoaEditando({ ...pessoaEditando, pixTipo: e.target.value })
-                    }
-                  >
-                    <option value="">Tipo PIX</option>
-                    <option value="CPF">CPF</option>
-                    <option value="EMAIL">Email</option>
-                    <option value="TELEFONE">Telefone</option>
-                    <option value="CHAVE_ALEATORIA">Chave Aleatória</option>
-                  </select>
-
                   <input
                     value={pessoaEditando.pixChave || ""}
-                    onChange={e =>
-                      setPessoaEditando({ ...pessoaEditando, pixChave: e.target.value })
-                    }
+                    onChange={editar("pixChave")}
                     placeholder="Chave PIX"
                   />
-
-                  <button onClick={salvarPessoaEditada}>💾</button>
-                  <button onClick={() => setPessoaEditando(null)}>❌</button>
+                  <button type="button" onClick={salvarPessoaEditada} title="Salvar">💾</button>
+                  <button type="button" onClick={() => setPessoaEditando(null)} title="Cancelar">❌</button>
                 </>
               ) : (
                 <>
@@ -262,17 +201,19 @@ export default function EventoFormModal({
 
                   {modo === "edit" ? (
                     <>
-                      <button onClick={() => setPessoaEditando(p)}>✏️</button>
-                      <button onClick={() => removerPessoa(p.id)}>🗑️</button>
+                      <button type="button" onClick={() => setPessoaEditando(p)} title="Editar">✏️</button>
+                      <button type="button" onClick={() => removerPessoa(p.id)} title="Remover">🗑️</button>
                     </>
+                  ) : p.criador ? (
+                    <span style={{ marginLeft: 8, color: "#666" }}>(criador)</span>
                   ) : (
-                    <>
-                      {p.criador ? (
-                        <span style={{ marginLeft: 8, color: "#666" }}>(criador)</span>
-                      ) : (
-                        <button onClick={() => removerPessoaTemp(i)}>🗑️</button>
-                      )}
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setPessoasTemp(prev => prev.filter((_, idx) => idx !== i))}
+                      title="Remover"
+                    >
+                      🗑️
+                    </button>
                   )}
                 </>
               )}
@@ -281,13 +222,27 @@ export default function EventoFormModal({
         </ul>
 
         <div style={{ marginTop: 12 }}>
-          <button onClick={salvar}>
+          <button onClick={salvar} disabled={salvando}>
             {modo === "create" ? "Criar evento" : "Salvar alterações"}
           </button>
           <button onClick={onClose}>Cancelar</button>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function EventoFormModal({ aberto, modo, eventoId, onClose, onSuccess }) {
+  if (!aberto) return null;
+  // key: troca de evento/modo => componente novo, estado limpo
+  return (
+    <EventoFormConteudo
+      key={`${modo}-${eventoId}`}
+      modo={modo}
+      eventoId={eventoId}
+      onClose={onClose}
+      onSuccess={onSuccess}
+    />
   );
 }
 
@@ -305,5 +260,7 @@ const modal = {
   background: "#fff",
   padding: 20,
   borderRadius: 8,
-  width: 420
+  width: 420,
+  maxHeight: "90vh",
+  overflowY: "auto"
 };

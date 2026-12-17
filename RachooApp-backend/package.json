@@ -1,11 +1,13 @@
 {
-  "name": "borarachar-backend",
+  "name": "rachooapp-backend",
   "version": "1.0.0",
-  "description": "Backend do BoráRachar",
+  "description": "Backend do RachooApp",
   "type": "module",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "migrate": "prisma migrate deploy",
+    "test": "node --test"
   },
   "dependencies": {
     "@prisma/client": "^6.19.1",

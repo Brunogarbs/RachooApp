@@ -1,18 +1,16 @@
 import jwt from "jsonwebtoken";
 
 export function authMiddleware(req, res, next) {
-  const token = req.headers.authorization;
+  const [tipo, token] = (req.headers.authorization || "").split(" ");
 
-  if (!token) {
+  if (tipo !== "Bearer" || !token) {
     return res.status(401).json({ error: "Token não informado" });
   }
 
-  const [, jwtToken] = token.split(" ");
-
   try {
-    const decoded = jwt.verify(jwtToken, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = decoded.id;
-    next();
+    return next();
   } catch {
     return res.status(401).json({ error: "Token inválido" });
   }

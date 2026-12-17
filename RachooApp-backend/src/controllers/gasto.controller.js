@@ -1,103 +1,86 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../lib/prisma.js";
+import { buscarEventoDoUsuario } from "../utils/acesso.js";
+import { dividirCentavos, paraCentavos, paraReais } from "../utils/dinheiro.js";
+import { texto } from "../utils/http.js";
 
-const prisma = new PrismaClient();
+const incluirDetalhes = {
+  pagoPor: true,
+  divisoes: { include: { pessoa: true } }
+};
 
-
-// Criar gasto
+// Criar gasto (dividido igualmente entre as pessoas selecionadas)
 export async function createGasto(req, res) {
-  const { descricao, valor, pagoPorId, eventoId, pessoasIds } = req.body;
+  const descricao = texto(req.body?.descricao);
+  const { valor, pagoPorId, eventoId, pessoasIds } = req.body ?? {};
 
-  if (!descricao || !valor || !pagoPorId || !eventoId || !pessoasIds?.length) {
+  if (!descricao || valor === undefined || !pagoPorId || !eventoId || !Array.isArray(pessoasIds) || !pessoasIds.length) {
     return res.status(400).json({ error: "Dados obrigatórios ausentes" });
   }
 
-  const evento = await prisma.evento.findFirst({
-    where: { id: eventoId, userId: req.userId }
-  });
-
-  if (!evento) {
-    return res.status(403).json({ error: "Evento inválido" });
+  const totalCentavos = paraCentavos(valor);
+  if (!Number.isFinite(totalCentavos) || totalCentavos <= 0) {
+    return res.status(400).json({ error: "Valor deve ser maior que zero" });
   }
 
-  // 🔥 GERA DIVISÕES CORRETAS
-  const qtd = pessoasIds.length;
-  const valorTotal = Number(valor);
+  const evento = await buscarEventoDoUsuario(eventoId, req.userId);
 
-  const valorBase = Math.floor((valorTotal / qtd) * 100) / 100;
-  let totalDistribuido = 0;
-
-  const divisoes = pessoasIds.map((pessoaId, index) => {
-    let valorDivisao = valorBase;
-
-    // última pessoa recebe ajuste de centavos
-    if (index === qtd - 1) {
-      valorDivisao = Number(
-        (valorTotal - totalDistribuido).toFixed(2)
-      );
-    }
-
-    totalDistribuido += valorDivisao;
-
-    return {
-      pessoaId,
-      valor: valorDivisao
-    };
+  // Pagador e participantes precisam pertencer a este evento
+  const idsUnicos = [...new Set(pessoasIds.map(String))];
+  const pessoasDoEvento = await prisma.pessoa.findMany({
+    where: { eventoId: evento.id, id: { in: [...idsUnicos, String(pagoPorId)] } },
+    select: { id: true }
   });
+  const idsValidos = new Set(pessoasDoEvento.map(p => p.id));
 
-  // ✅ CRIA O GASTO + DIVISÕES
+  if (!idsValidos.has(String(pagoPorId)) || idsUnicos.some(id => !idsValidos.has(id))) {
+    return res.status(400).json({ error: "Pessoas informadas não pertencem a este evento" });
+  }
+
+  const partes = dividirCentavos(totalCentavos, idsUnicos.length);
+
   const gasto = await prisma.gasto.create({
     data: {
       descricao,
-      valor: valorTotal,
-      pagoPorId,
-      eventoId,
+      valor: paraReais(totalCentavos),
+      pagoPorId: String(pagoPorId),
+      eventoId: evento.id,
       divisoes: {
-        create: divisoes
+        create: idsUnicos.map((pessoaId, i) => ({
+          pessoaId,
+          valor: paraReais(partes[i])
+        }))
       }
     },
-    include: {
-      pagoPor: true,
-      divisoes: {
-        include: { pessoa: true }
-      }
-    }
+    include: incluirDetalhes
   });
 
-  // ✅ RESPONDE A REQUEST
   return res.status(201).json(gasto);
 }
 
-
-
 // Listar gastos do evento
 export async function listGastos(req, res) {
-  const { eventoId } = req.params;
+  const evento = await buscarEventoDoUsuario(req.params.eventoId, req.userId);
 
   const gastos = await prisma.gasto.findMany({
-    where: { eventoId },
-    include: {
-      pagoPor: true,
-      divisoes: {
-        include: { pessoa: true }
-      }
-    },
+    where: { eventoId: evento.id },
+    include: incluirDetalhes,
     orderBy: { createdAt: "desc" }
   });
 
   return res.json(gastos);
 }
 
-// Excluir gasto
+// Excluir gasto (divisões são removidas em cascata)
 export async function deleteGasto(req, res) {
-  const { id } = req.params;
-
-  await prisma.divisao.deleteMany({
-    where: { gastoId: id }
+  const gasto = await prisma.gasto.findFirst({
+    where: { id: req.params.id, evento: { userId: req.userId } }
   });
 
-  await prisma.gasto.delete({
-    where: { id }
-  });
+  if (!gasto) {
+    return res.status(404).json({ error: "Gasto não encontrado" });
+  }
+
+  await prisma.gasto.delete({ where: { id: gasto.id } });
 
   return res.status(204).send();
 }

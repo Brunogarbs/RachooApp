@@ -1,5 +1,13 @@
+import "dotenv/config";
 import app from "./app.js";
 
-app.listen(3333, () => {
-  console.log("🚀 BoráRachar API rodando na porta 3333");
+if (!process.env.JWT_SECRET) {
+  console.error("❌ JWT_SECRET não definido. Configure o arquivo .env (veja .env.example).");
+  process.exit(1);
+}
+
+const PORT = Number(process.env.PORT) || 3333;
+
+app.listen(PORT, () => {
+  console.log(`🚀 RachooApp API rodando na porta ${PORT}`);
 });
