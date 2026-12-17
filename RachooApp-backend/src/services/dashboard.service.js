@@ -1,4 +1,5 @@
 import { paraReais } from "../utils/dinheiro.js";
+import { serializarGasto, serializarPagamento } from "../utils/serializar.js";
 import { buscarDadosEvento, calcularSaldos, gerarTransferencias } from "./divisao.service.js";
 
 export async function gerarDashboardEvento(eventoId) {
@@ -24,7 +25,7 @@ export async function gerarDashboardEvento(eventoId) {
       saldo: paraReais(s.saldo)
     })),
     acertoFinal: gerarTransferencias(saldos),
-    pagamentos,
-    gastos
+    pagamentos: pagamentos.map(serializarPagamento),
+    gastos: gastos.map(serializarGasto)
   };
 }

@@ -1,7 +1,8 @@
 import { prisma } from "../lib/prisma.js";
 import { calcularSaldosEvento } from "../services/divisao.service.js";
 import { buscarAcessoEvento } from "../utils/acesso.js";
-import { paraCentavos, paraReais } from "../utils/dinheiro.js";
+import { paraCentavos } from "../utils/dinheiro.js";
+import { serializarPagamento } from "../utils/serializar.js";
 import { formatarCentavos } from "../utils/http.js";
 
 // Dono do evento pode tudo; participante só mexe em pagamentos em que ele
@@ -50,11 +51,11 @@ export async function createPagamento(req, res) {
   }
 
   const pagamento = await prisma.pagamento.create({
-    data: { eventoId: acesso.evento.id, deId, paraId, valor: paraReais(centavos) },
+    data: { eventoId: acesso.evento.id, deId, paraId, valorCentavos: centavos },
     include: { de: { select: { id: true, nome: true } }, para: { select: { id: true, nome: true } } }
   });
 
-  return res.status(201).json(pagamento);
+  return res.status(201).json(serializarPagamento(pagamento));
 }
 
 // Desfazer pagamento

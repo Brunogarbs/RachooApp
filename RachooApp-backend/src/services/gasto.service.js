@@ -1,4 +1,4 @@
-import { dividirCentavos, dividirPorPercentual, paraCentavos, paraReais } from "../utils/dinheiro.js";
+import { dividirCentavos, dividirPorPercentual, paraCentavos } from "../utils/dinheiro.js";
 import { formatarCentavos } from "../utils/http.js";
 
 export const TIPOS_DIVISAO = ["igual", "valores", "porcentagem"];
@@ -7,7 +7,7 @@ export const TIPOS_DIVISAO = ["igual", "valores", "porcentagem"];
 //   igual:       { pessoasIds: [id, ...] }
 //   valores:     { divisoes: [{ pessoaId, valor }] }       (soma = total)
 //   porcentagem: { divisoes: [{ pessoaId, percentual }] }  (soma = 100)
-// Retorna { erro } ou { divisoes: [{ pessoaId, valor, percentual }] } (valores em reais).
+// Retorna { erro } ou { divisoes: [{ pessoaId, valorCentavos, percentual }] }.
 export function montarDivisoes(totalCentavos, tipoDivisao, body) {
   if (!TIPOS_DIVISAO.includes(tipoDivisao)) {
     return { erro: `Tipo de divisão inválido. Use: ${TIPOS_DIVISAO.join(", ")}` };
@@ -20,7 +20,7 @@ export function montarDivisoes(totalCentavos, tipoDivisao, body) {
     }
     const partes = dividirCentavos(totalCentavos, ids.length);
     return {
-      divisoes: ids.map((pessoaId, i) => ({ pessoaId, valor: paraReais(partes[i]), percentual: null }))
+      divisoes: ids.map((pessoaId, i) => ({ pessoaId, valorCentavos: partes[i], percentual: null }))
     };
   }
 
@@ -46,7 +46,7 @@ export function montarDivisoes(totalCentavos, tipoDivisao, body) {
       };
     }
     return {
-      divisoes: ids.map((pessoaId, i) => ({ pessoaId, valor: paraReais(centavos[i]), percentual: null }))
+      divisoes: ids.map((pessoaId, i) => ({ pessoaId, valorCentavos: centavos[i], percentual: null }))
     };
   }
 
@@ -66,7 +66,7 @@ export function montarDivisoes(totalCentavos, tipoDivisao, body) {
   return {
     divisoes: ids.map((pessoaId, i) => ({
       pessoaId,
-      valor: paraReais(partes[i]),
+      valorCentavos: partes[i],
       percentual: centesimos[i] / 100
     }))
   };

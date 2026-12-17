@@ -62,6 +62,8 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/pagamentos` | Registrar pagamento `{ eventoId, deId, paraId, valor }` (não pode passar do pendente) |
 | DELETE | `/pagamentos/:id` | Desfazer pagamento |
 
+Valores em dinheiro são guardados no banco em **centavos** (`valorCentavos`, inteiro); a API recebe e devolve `valor` em reais.
+
 `pixTipo`: `CPF`, `EMAIL`, `TELEFONE` ou `CHAVE_ALEATORIA`.
 
 ### Divisão de gastos (`tipoDivisao`)

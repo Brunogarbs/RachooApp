@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma.js";
-import { paraCentavos, paraReais } from "../utils/dinheiro.js";
+import { paraReais } from "../utils/dinheiro.js";
 
 function dadosPessoa(p) {
   return { id: p.id, nome: p.nome, pixTipo: p.pixTipo, pixChave: p.pixChave };
@@ -15,16 +15,16 @@ export function calcularSaldos(pessoas, gastos, pagamentos = []) {
 
   for (const gasto of gastos) {
     const pagador = mapa.get(gasto.pagoPorId);
-    if (pagador) pagador.pagou += paraCentavos(gasto.valor);
+    if (pagador) pagador.pagou += gasto.valorCentavos;
 
     for (const d of gasto.divisoes) {
       const participante = mapa.get(d.pessoaId);
-      if (participante) participante.devia += paraCentavos(d.valor);
+      if (participante) participante.devia += d.valorCentavos;
     }
   }
 
   for (const pagamento of pagamentos) {
-    const valor = paraCentavos(pagamento.valor);
+    const valor = pagamento.valorCentavos;
     const de = mapa.get(pagamento.deId);
     const para = mapa.get(pagamento.paraId);
     if (de) de.enviou += valor;

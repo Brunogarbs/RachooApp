@@ -1,7 +1,8 @@
 import { prisma } from "../lib/prisma.js";
 import { buscarEventoDoUsuario } from "../utils/acesso.js";
 import { montarDivisoes } from "../services/gasto.service.js";
-import { paraCentavos, paraReais } from "../utils/dinheiro.js";
+import { paraCentavos } from "../utils/dinheiro.js";
+import { serializarGasto } from "../utils/serializar.js";
 import { HttpError, texto } from "../utils/http.js";
 
 const incluirDetalhes = {
@@ -44,7 +45,7 @@ async function lerGasto(body, eventoId) {
   }
 
   return {
-    dados: { descricao, valor: paraReais(totalCentavos), tipoDivisao, pagoPorId: String(pagoPorId) },
+    dados: { descricao, valorCentavos: totalCentavos, tipoDivisao, pagoPorId: String(pagoPorId) },
     divisoes
   };
 }
@@ -63,7 +64,7 @@ export async function createGasto(req, res) {
     include: incluirDetalhes
   });
 
-  return res.status(201).json(gasto);
+  return res.status(201).json(serializarGasto(gasto));
 }
 
 // Editar gasto: recebe o mesmo corpo da criação e substitui descrição,
@@ -88,7 +89,7 @@ export async function updateGasto(req, res) {
     })
   ]);
 
-  return res.json(gasto);
+  return res.json(serializarGasto(gasto));
 }
 
 // Listar gastos do evento
@@ -101,7 +102,7 @@ export async function listGastos(req, res) {
     orderBy: { createdAt: "desc" }
   });
 
-  return res.json(gastos);
+  return res.json(gastos.map(serializarGasto));
 }
 
 // Excluir gasto (divisões são removidas em cascata)
