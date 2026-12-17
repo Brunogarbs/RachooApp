@@ -3,17 +3,19 @@ import api, { mensagemErro } from "../api/api";
 import { useAviso } from "./Aviso";
 import Folha from "./Folha";
 
+// exemplo e teclado do celular para cada tipo de chave
 const PIX_TIPOS = [
-  { value: "CPF", label: "CPF" },
-  { value: "EMAIL", label: "Email" },
-  { value: "TELEFONE", label: "Telefone" },
-  { value: "CHAVE_ALEATORIA", label: "Chave aleatória" }
+  { value: "CPF", label: "CPF", exemplo: "000.000.000-00", teclado: "numeric" },
+  { value: "EMAIL", label: "Email", exemplo: "nome@email.com", teclado: "email" },
+  { value: "TELEFONE", label: "Telefone", exemplo: "(11) 98888-7777", teclado: "tel" },
+  { value: "CHAVE_ALEATORIA", label: "Chave aleatória", exemplo: "Cole a chave", teclado: "text" }
 ];
 
 const pessoaVazia = { nome: "", email: "", pixTipo: "", pixChave: "" };
 
 function CamposPessoa({ pessoa, onChange }) {
   const editar = campo => e => onChange({ ...pessoa, [campo]: e.target.value });
+  const tipoPix = PIX_TIPOS.find(t => t.value === pessoa.pixTipo);
   return (
     <>
       <div className="campo-linha">
@@ -38,7 +40,13 @@ function CamposPessoa({ pessoa, onChange }) {
         </label>
         <label className="campo">
           <span>Chave PIX</span>
-          <input value={pessoa.pixChave || ""} onChange={editar("pixChave")} />
+          <input
+            value={pessoa.pixChave || ""}
+            onChange={editar("pixChave")}
+            placeholder={tipoPix?.exemplo}
+            inputMode={tipoPix?.teclado}
+            autoCapitalize="off"
+          />
         </label>
       </div>
     </>
