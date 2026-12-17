@@ -4,14 +4,22 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  // Endereço da API, embutido no build. VITE_API_URL ainda vale (nome antigo).
+  const apiUrl = (env.API_URL || env.VITE_API_URL || '').replace(/\/+$/, '')
 
-  // Na Vercel/Netlify o site precisa saber onde está a API: sem isso o
-  // bundle cai no localhost:3333 e nada funciona em produção.
-  if (command === 'build' && (env.VERCEL || env.NETLIFY) && !env.VITE_API_URL) {
-    throw new Error(
-      'Defina VITE_API_URL (ex.: https://rachoo-api.onrender.com) nas variáveis de ambiente do projeto e refaça o deploy.'
-    )
+  if (command === 'build' && !apiUrl) {
+    const producao = env.VERCEL_ENV === 'production' || (env.NETLIFY && env.CONTEXT === 'production')
+    const mensagem = 'Defina API_URL (ex.: https://rachoo-api.onrender.com) nas variáveis de ambiente do projeto e refaça o deploy.'
+    // Em produção, sem a API o site não funciona: melhor falhar o deploy.
+    // Previews só avisam (e usam localhost:3333).
+    if (producao) throw new Error(mensagem)
+    if (env.VERCEL || env.NETLIFY) console.warn(`⚠️  ${mensagem}`)
   }
 
-  return { plugins: [react()] }
+  return {
+    plugins: [react()],
+    define: {
+      __API_URL__: JSON.stringify(apiUrl || 'http://localhost:3333'),
+    },
+  }
 })

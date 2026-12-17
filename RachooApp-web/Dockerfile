@@ -5,8 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # Por padrão o front chama a API no mesmo domínio, em /api (proxy do Nginx)
-ARG VITE_API_URL=/api
-ENV VITE_API_URL=$VITE_API_URL
+ARG API_URL=/api
+ENV API_URL=$API_URL
 RUN npm run build
 
 # 2) arquivos estáticos servidos pelo Nginx

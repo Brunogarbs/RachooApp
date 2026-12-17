@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Se a API não estiver em `http://localhost:3333`, crie `RachooApp-web/.env` com `VITE_API_URL=...`.
+Se a API não estiver em `http://localhost:3333`, crie `RachooApp-web/.env` com `API_URL=...`.
 
 ## Publicar
 
@@ -76,7 +76,7 @@ Siga nesta ordem: cada passo usa uma URL do anterior.
 
    | Variável | O que colocar |
    |---|---|
-   | `VITE_API_URL` | a URL do Render do passo 2, sem `/` no final |
+   | `API_URL` | a URL do Render do passo 2, ex.: `https://rachoo-api.onrender.com` |
    | `EMAIL_SEGREDO` | o valor de `EMAIL_SEGREDO` do Render (*Environment*) |
    | `EMAIL_USUARIO` | o Gmail que envia os emails de confirmação |
    | `EMAIL_SENHA` | uma [senha de app do Google](https://myaccount.google.com/apppasswords) desse Gmail (precisa da verificação em 2 etapas ligada) |
@@ -95,7 +95,7 @@ Siga nesta ordem: cada passo usa uma URL do anterior.
 **Observações**
 - No plano grátis, o Render "dorme" depois de ~15 min sem uso; o primeiro acesso leva até 1 minuto (o login mostra um aviso).
 - Os deploys de *preview* da Vercel têm outros domínios e serão bloqueados pelo CORS, a menos que você os inclua em `CORS_ORIGIN`.
-- **Ao trocar `VITE_API_URL`, refaça o deploy na Vercel**, porque a variável é embutida no build.
+- **Ao trocar `API_URL`, refaça o deploy na Vercel**, porque a variável é embutida no build.
 - Novas migrations rodam sozinhas a cada deploy da API (no start).
 - Contas criadas antes da confirmação por email já valem como confirmadas.
 
