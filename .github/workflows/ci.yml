@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (testes e migrations)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: RachooApp-backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rachoo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rachoo
+      JWT_SECRET: ci-segredo-de-teste-com-mais-de-32-caracteres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: RachooApp-backend/package-lock.json
+      - run: npm ci
+      - name: Aplica as migrations num banco vazio
+        run: npx prisma migrate deploy
+      - name: Confere se o schema bate com as migrations
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: npm test
+      - name: Sobe a API e checa /health
+        run: |
+          node src/server.js &
+          for i in $(seq 1 20); do curl -sf localhost:3333/health && exit 0; sleep 1; done
+          exit 1
+
+  web:
+    name: Web (lint e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: RachooApp-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: RachooApp-web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
