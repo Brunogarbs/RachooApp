@@ -113,6 +113,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
 | GET | `/me` | Usuário logado |
 | GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome }` |
+| POST | `/eventos/exemplos` | Cria 3 eventos de exemplo (só se o usuário ainda não organiza nenhum evento; senão `409`) |
 | GET/PUT/DELETE | `/eventos/:id` | Detalhar / renomear / excluir (cascata) |
 | POST | `/pessoas` | `{ nome, email, eventoId, pixTipo?, pixChave? }` |
 | GET | `/pessoas/evento/:eventoId` | Pessoas do evento |
