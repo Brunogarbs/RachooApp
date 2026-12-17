@@ -4,10 +4,11 @@ import { dividirCentavos, paraCentavos } from "../src/utils/dinheiro.js";
 import { calcularSaldos, gerarTransferencias } from "../src/services/divisao.service.js";
 
 const pessoa = (id) => ({ id, nome: id, pixTipo: null, pixChave: null });
+// valores em reais nos testes, convertidos para centavos como no banco
 const gasto = (pagoPorId, valor, partes) => ({
   pagoPorId,
-  valor,
-  divisoes: Object.entries(partes).map(([pessoaId, v]) => ({ pessoaId, valor: v }))
+  valorCentavos: paraCentavos(valor),
+  divisoes: Object.entries(partes).map(([pessoaId, v]) => ({ pessoaId, valorCentavos: paraCentavos(v) }))
 });
 
 test("dividirCentavos distribui os centavos que sobram", () => {
@@ -54,8 +55,8 @@ test("pagamentos registrados abatem o acerto", () => {
 
   // Ana pagou tudo, duda pagou metade
   const pagamentos = [
-    { deId: "ana", paraId: "caio", valor: 100 },
-    { deId: "duda", paraId: "caio", valor: 50 }
+    { deId: "ana", paraId: "caio", valorCentavos: 10000 },
+    { deId: "duda", paraId: "caio", valorCentavos: 5000 }
   ];
   const saldos = calcularSaldos(pessoas, gastos, pagamentos);
   const transferencias = gerarTransferencias(saldos);

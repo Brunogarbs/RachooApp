@@ -18,10 +18,10 @@ model User {
 }
 
 model Evento {
-  id        String   @id @default(uuid())
-  nome      String
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  id         String      @id @default(uuid())
+  nome       String
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
   pessoas    Pessoa[]
   gastos     Gasto[]
   pagamentos Pagamento[]
@@ -48,11 +48,12 @@ model Pessoa {
 }
 
 model Gasto {
-  id        String @id @default(uuid())
-  descricao   String
-  valor       Float
+  id            String @id @default(uuid())
+  descricao     String
+  // Valores em dinheiro são guardados em centavos (inteiros)
+  valorCentavos Int
   // "igual" | "valores" | "porcentagem"
-  tipoDivisao String @default("igual")
+  tipoDivisao   String @default("igual")
 
   pagoPorId String
   pagoPor   Pessoa @relation("PagoPor", fields: [pagoPorId], references: [id], onDelete: Cascade)
@@ -65,12 +66,12 @@ model Gasto {
 }
 
 model Divisao {
-  id       String @id @default(uuid())
-  gastoId  String
-  pessoaId   String
-  valor      Float
+  id            String @id @default(uuid())
+  gastoId       String
+  pessoaId      String
+  valorCentavos Int
   // Preenchido só quando o gasto é dividido por porcentagem
-  percentual Float?
+  percentual    Float?
 
   gasto  Gasto  @relation(fields: [gastoId], references: [id], onDelete: Cascade)
   pessoa Pessoa @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
@@ -78,8 +79,8 @@ model Divisao {
 
 // Transferência já feita entre duas pessoas do evento (acerto parcial ou total)
 model Pagamento {
-  id    String @id @default(uuid())
-  valor Float
+  id            String @id @default(uuid())
+  valorCentavos Int
 
   eventoId String
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)

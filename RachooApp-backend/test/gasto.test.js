@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { dividirPorPercentual } from "../src/utils/dinheiro.js";
 import { montarDivisoes } from "../src/services/gasto.service.js";
 
-const valores = r => r.divisoes.map(d => d.valor);
+const valores = r => r.divisoes.map(d => d.valorCentavos / 100);
 
 test("dividirPorPercentual fecha exatamente o total", () => {
   assert.deepEqual(dividirPorPercentual(10000, [5000, 3000, 2000]), [5000, 3000, 2000]);
