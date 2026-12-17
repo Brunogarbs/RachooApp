@@ -29,13 +29,45 @@ function textoDiferenca(tipo, diferenca) {
   return diferenca > 0 ? `Faltam ${quanto}` : `Sobram ${quanto}`;
 }
 
-export default function GastoFormModal({ pessoas, eventoId, onClose, onSaved }) {
-  const [descricao, setDescricao] = useState("");
-  const [valor, setValor] = useState("");
-  const [pagoPorId, setPagoPorId] = useState("");
-  const [tipo, setTipo] = useState("igual");
-  const [selecionados, setSelecionados] = useState(pessoas.map(p => p.id)); // padrão: todos
-  const [partes, setPartes] = useState({}); // pessoaId -> valor ou percentual digitado
+// Valores iniciais do formulário: vazio (novo gasto) ou a partir de um gasto
+// existente (edição), reconstruindo os campos por pessoa
+function estadoInicial(gasto, pessoas) {
+  if (!gasto) {
+    return {
+      descricao: "",
+      valor: "",
+      pagoPorId: "",
+      tipo: "igual",
+      selecionados: pessoas.map(p => p.id), // padrão: todos
+      partes: {}
+    };
+  }
+
+  const tipo = gasto.tipoDivisao || "igual";
+  return {
+    descricao: gasto.descricao,
+    valor: String(gasto.valor),
+    pagoPorId: gasto.pagoPorId,
+    tipo,
+    selecionados: gasto.divisoes.map(d => d.pessoaId),
+    partes: tipo === "igual"
+      ? {}
+      : Object.fromEntries(gasto.divisoes.map(d => [
+        d.pessoaId,
+        String(tipo === "valores" ? d.valor : d.percentual)
+      ]))
+  };
+}
+
+// gasto: ausente = criar; presente = editar esse gasto
+export default function GastoFormModal({ pessoas, eventoId, gasto, onClose, onSaved }) {
+  const [inicial] = useState(() => estadoInicial(gasto, pessoas));
+  const [descricao, setDescricao] = useState(inicial.descricao);
+  const [valor, setValor] = useState(inicial.valor);
+  const [pagoPorId, setPagoPorId] = useState(inicial.pagoPorId);
+  const [tipo, setTipo] = useState(inicial.tipo);
+  const [selecionados, setSelecionados] = useState(inicial.selecionados);
+  const [partes, setPartes] = useState(inicial.partes); // pessoaId -> valor ou percentual digitado
   const [salvando, setSalvando] = useState(false);
 
   const diferenca = calcularDiferenca(tipo, valor, selecionados, partes);
@@ -81,7 +113,11 @@ export default function GastoFormModal({ pessoas, eventoId, onClose, onSaved }) 
 
     setSalvando(true);
     try {
-      await api.post("/gastos", corpo);
+      if (gasto) {
+        await api.put(`/gastos/${gasto.id}`, corpo);
+      } else {
+        await api.post("/gastos", corpo);
+      }
       onSaved();
     } catch (err) {
       alert(mensagemErro(err, "Erro ao salvar gasto"));
@@ -93,7 +129,7 @@ export default function GastoFormModal({ pessoas, eventoId, onClose, onSaved }) 
   return (
     <div style={overlayStyle}>
       <div style={modalStyle}>
-        <h2>Novo Gasto</h2>
+        <h2>{gasto ? "Editar Gasto" : "Novo Gasto"}</h2>
 
         <form onSubmit={salvar}>
           <input placeholder="Descrição" value={descricao} onChange={e => setDescricao(e.target.value)} />
