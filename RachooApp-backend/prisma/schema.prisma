@@ -13,6 +13,14 @@ model User {
   email String @unique
   senha String
 
+  // Conta só fica ativa depois de confirmar o email pelo link
+  emailVerificadoEm    DateTime?
+  // sha256 do token do link (o token em si só existe no email)
+  verificacaoTokenHash String?   @unique
+  verificacaoExpiraEm  DateTime?
+  verificacaoEnviadaEm DateTime?
+  createdAt            DateTime  @default(now())
+
   eventos Evento[]
   pessoas Pessoa[]
 }

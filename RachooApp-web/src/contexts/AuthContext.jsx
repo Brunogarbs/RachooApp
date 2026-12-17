@@ -26,9 +26,19 @@ export function AuthProvider({ children }) {
     salvarSessao(data);
   }
 
+  // A conta só entra depois de confirmar o email: devolve { email, emailEnviado }
   async function register(nome, email, senha) {
     const { data } = await api.post("/auth/register", { nome, email, senha });
+    return data;
+  }
+
+  async function confirmarEmail(token, senha) {
+    const { data } = await api.post("/auth/confirmar-email", { token, senha });
     salvarSessao(data);
+  }
+
+  async function reenviarConfirmacao(email) {
+    await api.post("/auth/reenviar-confirmacao", { email });
   }
 
   function logout() {
@@ -38,7 +48,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, logout }}>
       {children}
     </AuthContext.Provider>
   );

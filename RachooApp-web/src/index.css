@@ -603,3 +603,17 @@ button.item {
     animation: none !important;
   }
 }
+
+/* Confirmação de email */
+.reenviar {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.reenviar p {
+  margin: 0;
+}
+.entrada-texto {
+  margin: 0 0 18px;
+  line-height: 1.5;
+}

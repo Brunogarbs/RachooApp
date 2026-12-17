@@ -24,5 +24,11 @@ services:
       - key: DATABASE_URL
         sync: false
       # URL do site na Vercel, ex.: https://rachoo.vercel.app
+      - key: EMAIL_MODO        # a API pede ao site (Vercel) que envie os emails
+        value: site
+      - key: EMAIL_SEGREDO     # copie este valor para a Vercel
+        generateValue: true
+      - key: APP_URL           # endereço do site, ex.: https://rachoo-app.vercel.app
+        sync: false
       - key: CORS_ORIGIN
         sync: false
