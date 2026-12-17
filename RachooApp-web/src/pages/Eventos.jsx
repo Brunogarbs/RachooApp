@@ -12,6 +12,7 @@ export default function Eventos() {
 
   const [eventos, setEventos] = useState(null);
   const [criando, setCriando] = useState(false);
+  const [criandoExemplos, setCriandoExemplos] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -20,6 +21,20 @@ export default function Eventos() {
       .catch(err => avisar(mensagemErro(err, "Não foi possível carregar seus eventos"), "erro"));
     return () => { ativo = false; };
   }, [avisar]);
+
+  async function criarExemplos() {
+    setCriandoExemplos(true);
+    try {
+      await api.post("/eventos/exemplos");
+      const { data } = await api.get("/eventos");
+      setEventos(data);
+      avisar("Pronto! Criamos 3 eventos de exemplo para você explorar.");
+    } catch (err) {
+      avisar(mensagemErro(err, "Não foi possível criar os exemplos"), "erro");
+    } finally {
+      setCriandoExemplos(false);
+    }
+  }
 
   function sair() {
     logout();
@@ -38,9 +53,20 @@ export default function Eventos() {
       {eventos === null && <p className="vazio">Carregando…</p>}
 
       {eventos?.length === 0 && (
-        <p className="vazio">
-          Nenhum evento ainda. Crie um para a viagem, o churrasco ou a república e chame a galera.
-        </p>
+        <>
+          <p className="vazio">
+            Nenhum evento ainda. Crie um para a viagem, o churrasco ou a república e chame a galera.
+          </p>
+          <p className="suave pequeno">Quer ver como funciona antes?</p>
+          <button
+            className="btn btn-secundario btn-largo"
+            onClick={criarExemplos}
+            disabled={criandoExemplos}
+            style={{ marginTop: 10 }}
+          >
+            {criandoExemplos ? "Criando exemplos…" : "Criar eventos de exemplo"}
+          </button>
+        </>
       )}
 
       {eventos?.length > 0 && (

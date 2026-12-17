@@ -5,7 +5,8 @@ import {
   listEventos,
   getEventoById,
   updateEvento,
-  deleteEvento
+  deleteEvento,
+  createExemplos
 } from "../controllers/evento.controller.js";
 
 const router = Router();
@@ -13,6 +14,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.post("/", createEvento);
+router.post("/exemplos", createExemplos);
 router.get("/", listEventos);
 router.get("/:id", getEventoById);
 router.put("/:id", updateEvento);

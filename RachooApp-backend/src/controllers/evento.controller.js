@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { buscarEventoDoUsuario } from "../utils/acesso.js";
 import { texto } from "../utils/http.js";
+import { criarExemplos } from "../services/exemplos.service.js";
 
 // Criar evento
 export async function createEvento(req, res) {
@@ -68,4 +69,18 @@ export async function deleteEvento(req, res) {
   await prisma.evento.delete({ where: { id: evento.id } });
 
   return res.status(204).send();
+}
+
+// Cria eventos de exemplo para conhecer o app. Só para quem ainda não
+// organiza nenhum evento, para não virar jeito de encher o banco.
+export async function createExemplos(req, res) {
+  const jaTem = await prisma.evento.count({ where: { userId: req.userId } });
+  if (jaTem > 0) {
+    return res.status(409).json({ error: "Os exemplos só podem ser criados enquanto você não tem eventos" });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  const eventos = await criarExemplos(user);
+
+  return res.status(201).json(eventos);
 }
