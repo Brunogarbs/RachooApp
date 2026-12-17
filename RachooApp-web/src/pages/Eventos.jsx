@@ -58,11 +58,18 @@ export default function Eventos() {
         {(eventos || []).map(ev => (
           <li key={ev.id}>
             <strong>{ev.nome}</strong>{" "}
+            {ev.papel === "participante" && (
+              <span style={{ color: "#666" }}>(participante · criado por {ev.criadoPor}) </span>
+            )}
             <button onClick={() => navigate(`/eventos/${ev.id}`)}>Entrar</button>
-            <button onClick={() => setModal({ aberto: true, modo: "edit", eventoId: ev.id })}>
-              Editar
-            </button>
-            <button onClick={() => excluirEvento(ev.id)}>Excluir</button>
+            {ev.papel === "dono" && (
+              <>
+                <button onClick={() => setModal({ aberto: true, modo: "edit", eventoId: ev.id })}>
+                  Editar
+                </button>
+                <button onClick={() => excluirEvento(ev.id)}>Excluir</button>
+              </>
+            )}
           </li>
         ))}
       </ul>

@@ -23,3 +23,7 @@ export function normalizarEmail(email) {
 export function filtroEmail(email) {
   return { equals: email, mode: "insensitive" };
 }
+
+export function formatarCentavos(centavos) {
+  return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
+}

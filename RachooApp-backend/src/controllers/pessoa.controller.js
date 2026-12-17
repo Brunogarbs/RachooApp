@@ -91,17 +91,22 @@ export async function deletePessoa(req, res) {
     return res.status(400).json({ error: "Não é possível remover o criador do evento" });
   }
 
-  // Remover uma pessoa com gastos apagaria (em cascata) gastos e divisões,
-  // deixando o acerto do evento inconsistente. Exige excluir os gastos antes.
-  const participacoes = await prisma.gasto.count({
-    where: {
-      OR: [{ pagoPorId: pessoa.id }, { divisoes: { some: { pessoaId: pessoa.id } } }]
-    }
-  });
+  // Remover uma pessoa com gastos ou pagamentos apagaria esses registros
+  // em cascata, deixando o acerto do evento inconsistente.
+  const [gastos, pagamentos] = await Promise.all([
+    prisma.gasto.count({
+      where: {
+        OR: [{ pagoPorId: pessoa.id }, { divisoes: { some: { pessoaId: pessoa.id } } }]
+      }
+    }),
+    prisma.pagamento.count({
+      where: { OR: [{ deId: pessoa.id }, { paraId: pessoa.id }] }
+    })
+  ]);
 
-  if (participacoes > 0) {
+  if (gastos > 0 || pagamentos > 0) {
     return res.status(409).json({
-      error: "Esta pessoa participa de gastos do evento. Exclua esses gastos antes de removê-la."
+      error: "Esta pessoa tem gastos ou pagamentos no evento. Exclua-os antes de removê-la."
     });
   }
 

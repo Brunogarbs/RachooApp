@@ -22,9 +22,10 @@ model Evento {
   nome      String
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  pessoas   Pessoa[]
-  gastos    Gasto[]
-  createdAt DateTime @default(now())
+  pessoas    Pessoa[]
+  gastos     Gasto[]
+  pagamentos Pagamento[]
+  createdAt  DateTime    @default(now())
 }
 
 model Pessoa {
@@ -40,8 +41,10 @@ model Pessoa {
   eventoId String
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
-  gastos   Gasto[]   @relation("PagoPor")
-  divisoes Divisao[]
+  gastos              Gasto[]     @relation("PagoPor")
+  divisoes            Divisao[]
+  pagamentosEnviados  Pagamento[] @relation("PagamentoDe")
+  pagamentosRecebidos Pagamento[] @relation("PagamentoPara")
 }
 
 model Gasto {
@@ -67,4 +70,20 @@ model Divisao {
 
   gasto  Gasto  @relation(fields: [gastoId], references: [id], onDelete: Cascade)
   pessoa Pessoa @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+}
+
+// Transferência já feita entre duas pessoas do evento (acerto parcial ou total)
+model Pagamento {
+  id    String @id @default(uuid())
+  valor Float
+
+  eventoId String
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  deId   String
+  de     Pessoa @relation("PagamentoDe", fields: [deId], references: [id], onDelete: Cascade)
+  paraId String
+  para   Pessoa @relation("PagamentoPara", fields: [paraId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }

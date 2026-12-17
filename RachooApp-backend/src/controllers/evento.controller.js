@@ -17,14 +17,24 @@ export async function createEvento(req, res) {
   return res.status(201).json(evento);
 }
 
-// Listar eventos do usuário
+// Listar eventos do usuário: os que ele criou e os de que participa
+// (pessoa do evento vinculada à conta dele pelo email)
 export async function listEventos(req, res) {
   const eventos = await prisma.evento.findMany({
-    where: { userId: req.userId },
+    where: {
+      OR: [{ userId: req.userId }, { pessoas: { some: { userId: req.userId } } }]
+    },
+    include: { user: { select: { nome: true } } },
     orderBy: { createdAt: "desc" }
   });
 
-  return res.json(eventos);
+  return res.json(
+    eventos.map(({ user, ...evento }) => ({
+      ...evento,
+      papel: evento.userId === req.userId ? "dono" : "participante",
+      criadoPor: user.nome
+    }))
+  );
 }
 
 // Buscar evento por ID

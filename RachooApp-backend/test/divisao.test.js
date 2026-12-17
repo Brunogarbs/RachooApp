@@ -44,3 +44,25 @@ test("acerto: transferências zeram todos os saldos", () => {
 test("acerto: sem gastos não há transferências", () => {
   assert.deepEqual(gerarTransferencias(calcularSaldos([pessoa("a")], [])), []);
 });
+
+test("pagamentos registrados abatem o acerto", () => {
+  const pessoas = ["ana", "caio", "duda"].map(pessoa);
+  const gastos = [gasto("caio", 300, { ana: 100, caio: 100, duda: 100 })];
+
+  // Sem pagamentos: ana e duda devem 100 cada ao caio
+  assert.equal(gerarTransferencias(calcularSaldos(pessoas, gastos)).length, 2);
+
+  // Ana pagou tudo, duda pagou metade
+  const pagamentos = [
+    { deId: "ana", paraId: "caio", valor: 100 },
+    { deId: "duda", paraId: "caio", valor: 50 }
+  ];
+  const saldos = calcularSaldos(pessoas, gastos, pagamentos);
+  const transferencias = gerarTransferencias(saldos);
+
+  assert.equal(saldos.find(s => s.pessoa.id === "ana").saldo, 0);
+  assert.deepEqual(
+    transferencias.map(t => [t.de.id, t.para.id, t.valor]),
+    [["duda", "caio", 50]]
+  );
+});
