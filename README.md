@@ -52,6 +52,7 @@ docker compose up -d --build
 - As migrations rodam sozinhas quando a API sobe. Os dados do banco ficam no volume `dados`.
 - **HTTPS:** coloque um proxy com TLS na frente (Caddy, Nginx com Certbot, ou Cloudflare) apontando para a porta 8080.
 - Para atualizar: `git pull && docker compose up -d --build`.
+- Nesta opção não há envio de email: o link de confirmação de cada conta nova aparece em `docker compose logs api`. Defina `APP_URL` no `.env` com o endereço público do site.
 
 ### Opção 2: Neon + Render + Vercel (sem servidor próprio)
 
@@ -62,27 +63,41 @@ Siga nesta ordem: cada passo usa uma URL do anterior.
 2. Em *Connect*, **desligue "Connection pooling"** e copie a connection string. Ela fica assim: `postgresql://usuario:senha@ep-xxx.sa-east-1.aws.neon.tech/neondb?sslmode=require`, **sem** `-pooler` no host, porque as migrations do Prisma não funcionam pelo pooler.
 
 **2. API no [Render](https://render.com)**
-1. *New → Blueprint* e escolha este repositório. O `render.yaml` cria o serviço `rachoo-api` com build, start, health check e um `JWT_SECRET` gerado automaticamente.
+1. *New → Blueprint* e escolha este repositório. O `render.yaml` cria o serviço `rachoo-api` com build, start, health check, um `JWT_SECRET` e um `EMAIL_SEGREDO` gerados automaticamente.
 2. Preencha as variáveis que ele pedir:
    - `DATABASE_URL`: a string do Neon do passo 1;
-   - `CORS_ORIGIN`: deixe `https://example.com` por enquanto e troque no passo 4.
+   - `CORS_ORIGIN` e `APP_URL`: deixe `https://example.com` por enquanto e troque no passo 4.
 3. Espere o deploy e copie a URL do serviço, ex.: `https://rachoo-api.onrender.com`. Abra `/health` nela: deve mostrar `{"status":"ok"}`.
 
 **3. Site na [Vercel](https://vercel.com)**
 1. *Add New → Project* e importe este repositório.
 2. **Root Directory:** `RachooApp-web`. O framework (Vite) é detectado sozinho.
-3. Em *Environment Variables*, adicione `VITE_API_URL` = a URL do Render do passo 2, sem `/` no final.
+3. Em *Environment Variables*, adicione (marque Production e Preview):
+
+   | Variável | O que colocar |
+   |---|---|
+   | `VITE_API_URL` | a URL do Render do passo 2, sem `/` no final |
+   | `EMAIL_SEGREDO` | o valor de `EMAIL_SEGREDO` do Render (*Environment*) |
+   | `EMAIL_USUARIO` | o Gmail que envia os emails de confirmação |
+   | `EMAIL_SENHA` | uma [senha de app do Google](https://myaccount.google.com/apppasswords) desse Gmail (precisa da verificação em 2 etapas ligada) |
+
 4. *Deploy*. Copie a URL do site, ex.: `https://rachoo.vercel.app`.
 
 **4. Ligar os dois**
-1. No Render, troque `CORS_ORIGIN` pela URL da Vercel (para mais de um domínio, separe por vírgula) e salve; o Render reinicia a API.
-2. Abra o site e crie sua conta.
+1. No Render, troque `CORS_ORIGIN` e `APP_URL` pela URL da Vercel (em `CORS_ORIGIN`, para mais de um domínio, separe por vírgula) e salve; o Render reinicia a API.
+2. Abra o site, crie sua conta e confirme pelo link que chega no email (olhe também o spam).
+
+**Se o email de confirmação não chegar**, veja em *Logs* no Render a linha "O site respondeu …":
+- **401:** `EMAIL_SEGREDO` diferente nos dois lados. Corrija na Vercel e refaça o deploy.
+- **422:** o Gmail recusou. Confira `EMAIL_USUARIO` e `EMAIL_SENHA` na Vercel.
+- **404, 307 ou 308:** `APP_URL` não é o endereço final do site.
 
 **Observações**
 - No plano grátis, o Render "dorme" depois de ~15 min sem uso; o primeiro acesso leva até 1 minuto (o login mostra um aviso).
 - Os deploys de *preview* da Vercel têm outros domínios e serão bloqueados pelo CORS, a menos que você os inclua em `CORS_ORIGIN`.
 - **Ao trocar `VITE_API_URL`, refaça o deploy na Vercel**, porque a variável é embutida no build.
 - Novas migrations rodam sozinhas a cada deploy da API (no start).
+- Contas criadas antes da confirmação por email já valem como confirmadas.
 
 ## Endpoints
 
@@ -92,8 +107,10 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/auth/register` | `{ nome, email, senha }` → `{ token, user }` |
-| POST | `/auth/login` | `{ email, senha }` → `{ token, user }` |
+| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação |
+| POST | `/auth/login` | `{ email, senha }` → `{ token, user }`; `403` com `codigo: "email_nao_confirmado"` se faltar confirmar |
+| POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
+| POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
 | GET | `/me` | Usuário logado |
 | GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome }` |
 | GET/PUT/DELETE | `/eventos/:id` | Detalhar / renomear / excluir (cascata) |

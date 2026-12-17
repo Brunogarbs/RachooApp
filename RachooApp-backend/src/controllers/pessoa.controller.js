@@ -54,8 +54,8 @@ export async function createPessoa(req, res) {
     return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
   }
 
-  // Se já existir um usuário com esse email, a pessoa fica vinculada a ele
-  const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
+  // Se já existir um usuário confirmado com esse email, a pessoa fica vinculada a ele
+  const user = await prisma.user.findFirst({ where: { email: filtroEmail(email), emailVerificadoEm: { not: null } } });
 
   const pessoa = await prisma.pessoa.create({
     data: {
@@ -146,7 +146,7 @@ export async function updatePessoa(req, res) {
         return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
       }
 
-      const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
+      const user = await prisma.user.findFirst({ where: { email: filtroEmail(email), emailVerificadoEm: { not: null } } });
       data.email = email;
       data.userId = user?.id ?? null;
     }
