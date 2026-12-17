@@ -5,10 +5,12 @@ function dadosPessoa(p) {
   return { id: p.id, nome: p.nome, pixTipo: p.pixTipo, pixChave: p.pixChave };
 }
 
-// Calcula, em centavos, quanto cada pessoa pagou e quanto consumiu
-export function calcularSaldos(pessoas, gastos) {
+// Calcula, em centavos, quanto cada pessoa pagou de gastos, quanto consumiu
+// e quanto já acertou em pagamentos entre pessoas.
+// saldo > 0: tem a receber; saldo < 0: tem a pagar.
+export function calcularSaldos(pessoas, gastos, pagamentos = []) {
   const mapa = new Map(
-    pessoas.map(p => [p.id, { pessoa: p, pagou: 0, devia: 0 }])
+    pessoas.map(p => [p.id, { pessoa: p, pagou: 0, devia: 0, enviou: 0, recebeu: 0 }])
   );
 
   for (const gasto of gastos) {
@@ -21,9 +23,17 @@ export function calcularSaldos(pessoas, gastos) {
     }
   }
 
+  for (const pagamento of pagamentos) {
+    const valor = paraCentavos(pagamento.valor);
+    const de = mapa.get(pagamento.deId);
+    const para = mapa.get(pagamento.paraId);
+    if (de) de.enviou += valor;
+    if (para) para.recebeu += valor;
+  }
+
   return [...mapa.values()].map(item => ({
     ...item,
-    saldo: item.pagou - item.devia
+    saldo: item.pagou - item.devia + item.enviou - item.recebeu
   }));
 }
 
@@ -65,20 +75,34 @@ export function gerarTransferencias(saldos) {
   return transferencias;
 }
 
+const resumoPessoa = { select: { id: true, nome: true } };
+
 export async function buscarDadosEvento(eventoId) {
-  const [pessoas, gastos] = await Promise.all([
+  const [pessoas, gastos, pagamentos] = await Promise.all([
     prisma.pessoa.findMany({ where: { eventoId }, orderBy: { nome: "asc" } }),
     prisma.gasto.findMany({
       where: { eventoId },
-      include: { pagoPor: true, divisoes: { include: { pessoa: true } } },
+      include: {
+        pagoPor: resumoPessoa,
+        divisoes: { include: { pessoa: resumoPessoa } }
+      },
+      orderBy: { createdAt: "desc" }
+    }),
+    prisma.pagamento.findMany({
+      where: { eventoId },
+      include: { de: resumoPessoa, para: resumoPessoa },
       orderBy: { createdAt: "desc" }
     })
   ]);
 
-  return { pessoas, gastos };
+  return { pessoas, gastos, pagamentos };
+}
+
+export async function calcularSaldosEvento(eventoId) {
+  const { pessoas, gastos, pagamentos } = await buscarDadosEvento(eventoId);
+  return calcularSaldos(pessoas, gastos, pagamentos);
 }
 
 export async function calcularDivisaoFinal(eventoId) {
-  const { pessoas, gastos } = await buscarDadosEvento(eventoId);
-  return gerarTransferencias(calcularSaldos(pessoas, gastos));
+  return gerarTransferencias(await calcularSaldosEvento(eventoId));
 }

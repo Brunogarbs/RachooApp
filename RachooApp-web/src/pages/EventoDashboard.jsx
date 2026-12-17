@@ -102,14 +102,53 @@ export default function EventoDashboard() {
     }
   }
 
+  async function marcarComoPago(de, para, valor) {
+    if (!window.confirm(`Confirmar que ${de.nome} pagou ${formatarReais(valor)} a ${para.nome}?`)) return;
+    try {
+      await api.post("/pagamentos", { eventoId, deId: de.id, paraId: para.id, valor });
+      recarregar();
+    } catch (err) {
+      alert(mensagemErro(err, "Erro ao registrar pagamento"));
+    }
+  }
+
+  async function desfazerPagamento(id) {
+    if (!window.confirm("Desfazer este pagamento?")) return;
+    try {
+      await api.delete(`/pagamentos/${id}`);
+      recarregar();
+    } catch (err) {
+      alert(mensagemErro(err));
+    }
+  }
+
   if (!data) return <p>Carregando evento...</p>;
 
+  const ehDono = data.papel === "dono";
+  const eu = data.minhaPessoaId;
+  // Dono registra qualquer pagamento; participante só os seus
+  const podeMexer = (deId, paraId) => ehDono || (eu && (deId === eu || paraId === eu));
+  const nomeExibido = pessoa => (pessoa.id === eu ? `${pessoa.nome} (você)` : pessoa.nome);
+
   const acertoAgrupado = agruparPorRecebedor(data.acertoFinal || []);
+  const minhasPendencias = (data.acertoFinal || []).filter(t => t.de.id === eu);
 
   return (
     <div>
       <Link to="/eventos">← Meus eventos</Link>
       <h1>{data.evento?.nome || "Resumo do Evento"}</h1>
+      {!ehDono && <p style={{ color: "#666" }}>Você participa deste evento (somente leitura).</p>}
+
+      {minhasPendencias.length > 0 && (
+        <div style={{ background: "#fff4e5", padding: 10, borderRadius: 6 }}>
+          {minhasPendencias.map(t => (
+            <p key={t.para.id} style={{ margin: 4 }}>
+              Você deve <strong>{formatarReais(t.valor)}</strong> a <strong>{t.para.nome}</strong>
+              {t.para.pixChave && <> — PIX ({t.para.pixTipo}): {t.para.pixChave}</>}
+            </p>
+          ))}
+        </div>
+      )}
 
       {/* RESUMO */}
       <div>
@@ -118,14 +157,17 @@ export default function EventoDashboard() {
       </div>
       <hr />
 
-      <button onClick={abrirModal} disabled={data.pessoas.length === 0}>
-        ➕ Adicionar gasto
-      </button>
-      {data.pessoas.length === 0 && (
-        <p>Adicione pessoas ao evento (em “Editar”) antes de lançar gastos.</p>
+      {ehDono && (
+        <>
+          <button onClick={abrirModal} disabled={data.pessoas.length === 0}>
+            ➕ Adicionar gasto
+          </button>
+          {data.pessoas.length === 0 && (
+            <p>Adicione pessoas ao evento (em “Editar”) antes de lançar gastos.</p>
+          )}
+          <hr />
+        </>
       )}
-
-      <hr />
       <h2>Histórico de Gastos</h2>
 
       {data.gastos.length === 0 && <p>Nenhum gasto registrado.</p>}
@@ -145,7 +187,7 @@ export default function EventoDashboard() {
               </li>
             ))}
           </ul>
-          <button onClick={() => excluirGasto(gasto.id)}>🗑️ Excluir gasto</button>
+          {ehDono && <button onClick={() => excluirGasto(gasto.id)}>🗑️ Excluir gasto</button>}
         </AccordionItem>
       ))}
       <hr />
@@ -155,13 +197,21 @@ export default function EventoDashboard() {
       <ul>
         {data.pessoas.map(p => (
           <li key={p.id}>
-            <strong>{p.nome}</strong> <br />
+            <strong>{nomeExibido(p)}</strong> <br />
             Pagou: {formatarReais(p.pagou)} <br />
             Consumiu: {formatarReais(p.devia)} <br />
-            Saldo:{" "}
-            <strong style={{ color: p.saldo < 0 ? "red" : "green" }}>
-              {formatarReais(p.saldo)}
-            </strong>
+            {(p.enviou > 0 || p.recebeu > 0) && (
+              <>
+                Acertos: enviou {formatarReais(p.enviou)}, recebeu {formatarReais(p.recebeu)} <br />
+              </>
+            )}
+            {p.saldo === 0 ? (
+              <strong style={{ color: "green" }}>Quitado ✔</strong>
+            ) : p.saldo < 0 ? (
+              <>A pagar: <strong style={{ color: "red" }}>{formatarReais(-p.saldo)}</strong></>
+            ) : (
+              <>A receber: <strong style={{ color: "green" }}>{formatarReais(p.saldo)}</strong></>
+            )}
           </li>
         ))}
       </ul>
@@ -176,11 +226,19 @@ export default function EventoDashboard() {
       <ul>
         {acertoAgrupado.map(({ recebedor, total, devedores }) => (
           <li key={recebedor.id} style={{ marginBottom: 12 }}>
-            <strong>{recebedor.nome}</strong> recebe <strong>{formatarReais(total)}</strong>
+            <strong>{nomeExibido(recebedor)}</strong> recebe <strong>{formatarReais(total)}</strong>
             <ul>
               {devedores.map(dev => (
                 <li key={dev.id}>
-                  {dev.nome} → {formatarReais(dev.valor)}
+                  {nomeExibido(dev)} → {formatarReais(dev.valor)}
+                  {podeMexer(dev.id, recebedor.id) && (
+                    <button
+                      style={{ marginLeft: 8 }}
+                      onClick={() => marcarComoPago(dev, recebedor, dev.valor)}
+                    >
+                      ✔ Marcar como pago
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -199,6 +257,28 @@ export default function EventoDashboard() {
           </li>
         ))}
       </ul>
+
+      {data.pagamentos.length > 0 && (
+        <>
+          <hr />
+          <h2>Pagamentos realizados</h2>
+          <ul>
+            {data.pagamentos.map(pg => (
+              <li key={pg.id}>
+                {nomeExibido(pg.de)} pagou {formatarReais(pg.valor)} a {nomeExibido(pg.para)}{" "}
+                <span style={{ color: "#666" }}>
+                  ({new Date(pg.createdAt).toLocaleDateString("pt-BR")})
+                </span>
+                {podeMexer(pg.de.id, pg.para.id) && (
+                  <button style={{ marginLeft: 8 }} onClick={() => desfazerPagamento(pg.id)}>
+                    Desfazer
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {mostrarModal && (
         <div style={overlayStyle}>

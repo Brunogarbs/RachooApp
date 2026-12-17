@@ -2,8 +2,8 @@ import { paraReais } from "../utils/dinheiro.js";
 import { buscarDadosEvento, calcularSaldos, gerarTransferencias } from "./divisao.service.js";
 
 export async function gerarDashboardEvento(eventoId) {
-  const { pessoas, gastos } = await buscarDadosEvento(eventoId);
-  const saldos = calcularSaldos(pessoas, gastos);
+  const { pessoas, gastos, pagamentos } = await buscarDadosEvento(eventoId);
+  const saldos = calcularSaldos(pessoas, gastos, pagamentos);
   const totalCentavos = saldos.reduce((soma, s) => soma + s.pagou, 0);
 
   return {
@@ -19,9 +19,12 @@ export async function gerarDashboardEvento(eventoId) {
       pixChave: s.pessoa.pixChave,
       pagou: paraReais(s.pagou),
       devia: paraReais(s.devia),
+      enviou: paraReais(s.enviou),
+      recebeu: paraReais(s.recebeu),
       saldo: paraReais(s.saldo)
     })),
     acertoFinal: gerarTransferencias(saldos),
+    pagamentos,
     gastos
   };
 }
