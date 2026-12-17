@@ -59,3 +59,21 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  docker:
+    name: Docker (build das imagens)
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci
+      JWT_SECRET: ci-segredo-de-teste-com-mais-de-32-caracteres
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - name: Sobe a stack e testa site e API pelo Nginx
+        run: |
+          docker compose up -d
+          for i in $(seq 1 30); do curl -sf localhost:8080/api/health && break; sleep 2; done
+          curl -sf localhost:8080/api/health
+          curl -sf -o /dev/null localhost:8080/eventos/qualquer
+      - if: failure()
+        run: docker compose logs

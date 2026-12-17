@@ -36,6 +36,34 @@ npm run dev
 
 Se a API não estiver em `http://localhost:3333`, crie `RachooApp-web/.env` com `VITE_API_URL=...`.
 
+## Publicar
+
+### Opção 1: um servidor só, com Docker (mais simples)
+
+Num servidor com Docker (VPS, Lightsail, DigitalOcean etc.):
+
+```bash
+git clone https://github.com/Brunogarbs/RachooApp.git && cd RachooApp
+cp .env.example .env   # preencha POSTGRES_PASSWORD e JWT_SECRET (openssl rand -hex 32)
+docker compose up -d --build
+```
+
+- O site fica em `http://SERVIDOR:8080`, e a API no mesmo endereço, em `/api` (proxy do Nginx). Por isso não precisa configurar CORS.
+- As migrations rodam sozinhas quando a API sobe. Os dados do banco ficam no volume `dados`.
+- **HTTPS:** coloque um proxy com TLS na frente (Caddy, Nginx com Certbot, ou Cloudflare) apontando para a porta 8080.
+- Para atualizar: `git pull && docker compose up -d --build`.
+
+### Opção 2: serviços gerenciados
+
+- **Banco:** qualquer PostgreSQL gerenciado (Neon, Supabase, Render, Railway).
+- **API** (Render, Railway, Fly.io…): use o `RachooApp-backend/Dockerfile`, ou build `npm ci` e start `npm run migrate && npm start`. Variáveis:
+  - `DATABASE_URL`;
+  - `JWT_SECRET` (32+ caracteres);
+  - `NODE_ENV=production`;
+  - `CORS_ORIGIN=https://seu-site`;
+  - `TRUST_PROXY=1`.
+- **Web** (Vercel, Netlify…): pasta `RachooApp-web`, build `npm run build`, saída `dist`, com a variável `VITE_API_URL=https://sua-api`. O redirecionamento das rotas do React já está configurado (`vercel.json` e `public/_redirects`).
+
 ## Endpoints
 
 Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.

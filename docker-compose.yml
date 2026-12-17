@@ -1,0 +1,42 @@
+# App completo (banco + API + web) num servidor só:
+#   cp .env.example .env   # preencha os segredos
+#   docker compose up -d --build
+# O site fica em http://SERVIDOR:${PORT:-8080}; a API, em /api.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rachoo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: rachoo
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rachoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./RachooApp-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://rachoo:${POSTGRES_PASSWORD}@db:5432/rachoo
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./RachooApp-web
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
+    depends_on:
+      - api
+
+volumes:
+  dados:
