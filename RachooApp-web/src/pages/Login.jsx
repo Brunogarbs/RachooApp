@@ -19,16 +19,18 @@ export default function Login() {
     return <Navigate to="/eventos" replace />;
   }
 
+  const cadastro = modo === "cadastro";
+
   async function handleSubmit(e) {
     e.preventDefault();
     setErro("");
     setEnviando(true);
 
     try {
-      if (modo === "login") {
-        await login(email, senha);
-      } else {
+      if (cadastro) {
         await register(nome, email, senha);
+      } else {
+        await login(email, senha);
       }
       navigate("/eventos");
     } catch (err) {
@@ -39,52 +41,60 @@ export default function Login() {
   }
 
   function alternarModo() {
-    setModo(modo === "login" ? "cadastro" : "login");
+    setModo(cadastro ? "login" : "cadastro");
     setErro("");
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>RachooApp</h1>
-      <h3>{modo === "login" ? "Entrar" : "Criar conta"}</h3>
+    <main className="pagina entrada">
+      <span className="marca">rachoo</span>
+      <p className="entrada-lema">Racha a conta. Acerta no PIX.</p>
 
-      {modo === "cadastro" && (
-        <input
-          placeholder="Nome"
-          value={nome}
-          onChange={e => setNome(e.target.value)}
-          required
-        />
-      )}
+      <form onSubmit={handleSubmit}>
+        {cadastro && (
+          <label className="campo">
+            <span>Seu nome</span>
+            <input value={nome} onChange={e => setNome(e.target.value)} autoComplete="name" required />
+          </label>
+        )}
 
-      <input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={e => setEmail(e.target.value)}
-        required
-      />
+        <label className="campo">
+          <span>Email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            autoComplete="email"
+            inputMode="email"
+            required
+          />
+        </label>
 
-      <input
-        type="password"
-        placeholder="Senha"
-        value={senha}
-        onChange={e => setSenha(e.target.value)}
-        minLength={modo === "cadastro" ? 6 : undefined}
-        required
-      />
+        <label className="campo">
+          <span>Senha</span>
+          <input
+            type="password"
+            value={senha}
+            onChange={e => setSenha(e.target.value)}
+            autoComplete={cadastro ? "new-password" : "current-password"}
+            minLength={cadastro ? 6 : undefined}
+            required
+          />
+        </label>
 
-      {erro && <p style={{ color: "red" }}>{erro}</p>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
 
-      <button type="submit" disabled={enviando}>
-        {modo === "login" ? "Entrar" : "Cadastrar"}
-      </button>
+        <button type="submit" className="btn btn-largo" disabled={enviando}>
+          {cadastro ? "Criar conta" : "Entrar"}
+        </button>
+      </form>
 
-      <p>
-        <button type="button" onClick={alternarModo}>
-          {modo === "login" ? "Não tem conta? Cadastre-se" : "Já tem conta? Entrar"}
+      <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
+        {cadastro ? "Já tem conta?" : "Primeira vez por aqui?"}{" "}
+        <button type="button" className="btn-texto" onClick={alternarModo}>
+          {cadastro ? "Entrar" : "Criar conta"}
         </button>
       </p>
-    </form>
+    </main>
   );
 }

@@ -1,29 +1,54 @@
 import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../api/api";
+import { useAviso } from "./Aviso";
+import Folha from "./Folha";
 
 const PIX_TIPOS = [
   { value: "CPF", label: "CPF" },
   { value: "EMAIL", label: "Email" },
   { value: "TELEFONE", label: "Telefone" },
-  { value: "CHAVE_ALEATORIA", label: "Chave Aleatória" }
+  { value: "CHAVE_ALEATORIA", label: "Chave aleatória" }
 ];
 
 const pessoaVazia = { nome: "", email: "", pixTipo: "", pixChave: "" };
 
-function PixSelect({ value, onChange }) {
+function CamposPessoa({ pessoa, onChange }) {
+  const editar = campo => e => onChange({ ...pessoa, [campo]: e.target.value });
   return (
-    <select value={value || ""} onChange={e => onChange(e.target.value)}>
-      <option value="">Tipo do PIX</option>
-      {PIX_TIPOS.map(t => (
-        <option key={t.value} value={t.value}>{t.label}</option>
-      ))}
-    </select>
+    <>
+      <div className="campo-linha">
+        <label className="campo">
+          <span>Nome</span>
+          <input value={pessoa.nome} onChange={editar("nome")} />
+        </label>
+        <label className="campo">
+          <span>Email</span>
+          <input type="email" inputMode="email" value={pessoa.email} onChange={editar("email")} />
+        </label>
+      </div>
+      <div className="campo-linha">
+        <label className="campo">
+          <span>Tipo do PIX</span>
+          <select value={pessoa.pixTipo || ""} onChange={editar("pixTipo")}>
+            <option value="">Escolha</option>
+            {PIX_TIPOS.map(t => (
+              <option key={t.value} value={t.value}>{t.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Chave PIX</span>
+          <input value={pessoa.pixChave || ""} onChange={editar("pixChave")} />
+        </label>
+      </div>
+    </>
   );
 }
 
-// O modal é montado só quando aberto (ver render no final), então o estado
-// sempre começa limpo e não precisamos "resetar" nada num useEffect.
-function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
+// O conteúdo é montado só quando a folha abre, então o estado sempre
+// começa limpo e não precisamos "resetar" nada num useEffect.
+function EventoFormConteudo({ modo, eventoId, onClose, onSuccess, onDelete }) {
+  const avisar = useAviso();
   const [nome, setNome] = useState("");
   const [pessoas, setPessoas] = useState([]); // modo edit: vindas da API
   const [pessoasTemp, setPessoasTemp] = useState([]); // modo create: ainda não salvas
@@ -32,7 +57,7 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
   const [versaoPessoas, setVersaoPessoas] = useState(0);
   const [salvando, setSalvando] = useState(false);
 
-  // Modo create: o usuário logado entra como criador do evento
+  // Modo create: o usuário logado entra como organizador do evento
   useEffect(() => {
     if (modo !== "create") return;
     api.get("/me").then(({ data }) => {
@@ -54,19 +79,17 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
   }, [modo, eventoId, versaoPessoas]);
 
   const recarregarPessoas = () => setVersaoPessoas(v => v + 1);
+  const lista = modo === "create" ? pessoasTemp : pessoas;
+  const novaCompleta = novaPessoa.nome && novaPessoa.email && novaPessoa.pixTipo && novaPessoa.pixChave;
 
-  async function adicionarPessoa(e) {
-    e.preventDefault();
-    const { nome: nomeP, email, pixTipo, pixChave } = novaPessoa;
-
-    if (!nomeP || !email || !pixTipo || !pixChave) {
-      alert("Informe nome, email, tipo do PIX e chave PIX");
+  async function adicionarPessoa() {
+    if (!novaCompleta) {
+      avisar("Preencha nome, email, tipo e chave do PIX", "erro");
       return;
     }
-
-    const lista = modo === "create" ? pessoasTemp : pessoas;
-    if (lista.some(p => p.email.toLowerCase() === email.trim().toLowerCase())) {
-      alert("Já existe uma pessoa com este email no evento");
+    const email = novaPessoa.email.trim().toLowerCase();
+    if (lista.some(p => p.email.toLowerCase() === email)) {
+      avisar("Já tem alguém com esse email no evento", "erro");
       return;
     }
 
@@ -77,17 +100,17 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
         await api.post("/pessoas", { ...novaPessoa, eventoId });
         recarregarPessoas();
       } catch (err) {
-        alert(mensagemErro(err));
+        avisar(mensagemErro(err), "erro");
         return;
       }
     }
-
     setNovaPessoa(pessoaVazia);
   }
 
-  async function salvar() {
+  async function salvar(e) {
+    e.preventDefault();
     if (!nome.trim()) {
-      alert("Informe o nome do evento");
+      avisar("Dê um nome ao evento", "erro");
       return;
     }
 
@@ -95,7 +118,6 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
     try {
       if (modo === "create") {
         const { data } = await api.post("/eventos", { nome });
-
         for (const p of pessoasTemp) {
           await api.post("/pessoas", {
             nome: p.nome,
@@ -105,26 +127,28 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
             eventoId: data.id
           });
         }
+        avisar("Evento criado");
         onSuccess(data.id, modo);
       } else {
         await api.put(`/eventos/${eventoId}`, { nome });
+        avisar("Evento salvo");
         onSuccess(eventoId, modo);
       }
       onClose();
     } catch (err) {
-      alert(mensagemErro(err, "Erro ao salvar evento"));
+      avisar(mensagemErro(err, "Não foi possível salvar o evento"), "erro");
     } finally {
       setSalvando(false);
     }
   }
 
-  async function removerPessoa(pessoaId) {
-    if (!window.confirm("Remover esta pessoa do evento?")) return;
+  async function removerPessoa(p) {
+    if (!window.confirm(`Remover ${p.nome} do evento?`)) return;
     try {
-      await api.delete(`/pessoas/${pessoaId}`);
+      await api.delete(`/pessoas/${p.id}`);
       recarregarPessoas();
     } catch (err) {
-      alert(mensagemErro(err));
+      avisar(mensagemErro(err), "erro");
     }
   }
 
@@ -139,100 +163,120 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess }) {
       setPessoaEditando(null);
       recarregarPessoas();
     } catch (err) {
-      alert(mensagemErro(err));
+      avisar(mensagemErro(err), "erro");
     }
   }
 
-  const editar = campo => e => setPessoaEditando({ ...pessoaEditando, [campo]: e.target.value });
-  const editarNova = campo => e => setNovaPessoa({ ...novaPessoa, [campo]: e.target.value });
+  async function excluirEvento() {
+    if (!window.confirm("Excluir o evento? Gastos e pagamentos serão apagados.")) return;
+    try {
+      await api.delete(`/eventos/${eventoId}`);
+      avisar("Evento excluído");
+      onDelete?.();
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    }
+  }
 
   return (
-    <div style={overlay}>
-      <div style={modal}>
-        <h2>{modo === "create" ? "Criar Evento" : "Editar Evento"}</h2>
-
-        <input
-          placeholder="Nome do evento"
-          value={nome}
-          onChange={e => setNome(e.target.value)}
-        />
-
-        <h4>Pessoas</h4>
-
-        <form onSubmit={adicionarPessoa}>
-          <input placeholder="Nome" value={novaPessoa.nome} onChange={editarNova("nome")} />
-          <input type="email" placeholder="Email" value={novaPessoa.email} onChange={editarNova("email")} />
-          <PixSelect
-            value={novaPessoa.pixTipo}
-            onChange={pixTipo => setNovaPessoa({ ...novaPessoa, pixTipo })}
+    <Folha titulo={modo === "create" ? "Novo evento" : "Editar evento"} onClose={onClose}>
+      <form id="form-evento" onSubmit={salvar}>
+        <label className="campo">
+          <span>Nome do evento</span>
+          <input
+            value={nome}
+            onChange={e => setNome(e.target.value)}
+            placeholder="Ex.: Praia em janeiro"
           />
-          <input placeholder="Chave PIX" value={novaPessoa.pixChave} onChange={editarNova("pixChave")} />
-          <button
-            type="submit"
-            disabled={!novaPessoa.nome || !novaPessoa.email || !novaPessoa.pixTipo || !novaPessoa.pixChave}
-          >
-            Adicionar
-          </button>
-        </form>
+        </label>
+      </form>
 
-        <ul>
-          {(modo === "create" ? pessoasTemp : pessoas).map((p, i) => (
-            <li key={p.id || p.email} style={{ marginBottom: 8 }}>
-              {pessoaEditando?.id && pessoaEditando.id === p.id ? (
-                <>
-                  <input value={pessoaEditando.nome} onChange={editar("nome")} />
-                  <input value={pessoaEditando.email} onChange={editar("email")} />
-                  <PixSelect
-                    value={pessoaEditando.pixTipo}
-                    onChange={pixTipo => setPessoaEditando({ ...pessoaEditando, pixTipo })}
-                  />
-                  <input
-                    value={pessoaEditando.pixChave || ""}
-                    onChange={editar("pixChave")}
-                    placeholder="Chave PIX"
-                  />
-                  <button type="button" onClick={salvarPessoaEditada} title="Salvar">💾</button>
-                  <button type="button" onClick={() => setPessoaEditando(null)} title="Cancelar">❌</button>
-                </>
-              ) : (
-                <>
-                  <strong>{p.nome}</strong> ({p.email})
-                  {p.pixChave && <span> — PIX: {p.pixChave}</span>}
-
-                  {modo === "edit" ? (
-                    <>
-                      <button type="button" onClick={() => setPessoaEditando(p)} title="Editar">✏️</button>
-                      <button type="button" onClick={() => removerPessoa(p.id)} title="Remover">🗑️</button>
-                    </>
-                  ) : p.criador ? (
-                    <span style={{ marginLeft: 8, color: "#666" }}>(criador)</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setPessoasTemp(prev => prev.filter((_, idx) => idx !== i))}
-                      title="Remover"
-                    >
-                      🗑️
+      <h3 style={{ marginTop: 8 }}>Quem participa</h3>
+      <ul className="lista">
+        {lista.map((p, i) => (
+          <li key={p.id || p.email}>
+            {pessoaEditando?.id && pessoaEditando.id === p.id ? (
+              <div style={{ padding: "12px 0" }}>
+                <CamposPessoa pessoa={pessoaEditando} onChange={setPessoaEditando} />
+                <div className="acoes" style={{ marginTop: 0 }}>
+                  <button type="button" className="btn btn-pequeno" onClick={salvarPessoaEditada}>
+                    Salvar pessoa
+                  </button>
+                  <button type="button" className="btn-texto" onClick={() => setPessoaEditando(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="item">
+                <div className="item-corpo">
+                  <div className="item-titulo">
+                    {p.nome}{" "}
+                    {p.criador && <span className="etiqueta neutra">você</span>}
+                  </div>
+                  <div className="suave pequeno">{p.email}</div>
+                  {p.pixChave && <div className="suave pequeno">PIX: {p.pixChave}</div>}
+                </div>
+                {modo === "edit" ? (
+                  <>
+                    <button type="button" className="btn-texto" onClick={() => setPessoaEditando(p)}>
+                      Editar
                     </button>
-                  )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+                    <button type="button" className="btn-texto perigo" onClick={() => removerPessoa(p)}>
+                      Remover
+                    </button>
+                  </>
+                ) : !p.criador && (
+                  <button
+                    type="button"
+                    className="btn-texto perigo"
+                    onClick={() => setPessoasTemp(prev => prev.filter((_, idx) => idx !== i))}
+                  >
+                    Remover
+                  </button>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
 
-        <div style={{ marginTop: 12 }}>
-          <button onClick={salvar} disabled={salvando}>
-            {modo === "create" ? "Criar evento" : "Salvar alterações"}
-          </button>
-          <button onClick={onClose}>Cancelar</button>
-        </div>
+      <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--linha)" }}>
+        <h3 style={{ marginBottom: 10 }}>Adicionar pessoa</h3>
+        <CamposPessoa pessoa={novaPessoa} onChange={setNovaPessoa} />
+        <button type="button" className="btn btn-secundario btn-largo" onClick={adicionarPessoa}>
+          Adicionar ao evento
+        </button>
+        <p className="suave pequeno" style={{ marginTop: 8 }}>
+          Quem tiver conta no rachoo com esse email vai ver o evento.
+        </p>
       </div>
-    </div>
+
+      <button
+        type="submit"
+        form="form-evento"
+        className="btn btn-largo"
+        style={{ marginTop: 24 }}
+        disabled={salvando}
+      >
+        {modo === "create" ? "Criar evento" : "Salvar evento"}
+      </button>
+
+      {modo === "edit" && (
+        <button
+          type="button"
+          className="btn-texto perigo"
+          style={{ width: "100%", justifyContent: "center", marginTop: 8 }}
+          onClick={excluirEvento}
+        >
+          Excluir evento
+        </button>
+      )}
+    </Folha>
   );
 }
 
-export default function EventoFormModal({ aberto, modo, eventoId, onClose, onSuccess }) {
+export default function EventoFormModal({ aberto, modo, eventoId, onClose, onSuccess, onDelete }) {
   if (!aberto) return null;
   // key: troca de evento/modo => componente novo, estado limpo
   return (
@@ -242,25 +286,7 @@ export default function EventoFormModal({ aberto, modo, eventoId, onClose, onSuc
       eventoId={eventoId}
       onClose={onClose}
       onSuccess={onSuccess}
+      onDelete={onDelete}
     />
   );
 }
-
-const overlay = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,.4)",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  zIndex: 999
-};
-
-const modal = {
-  background: "#fff",
-  padding: 20,
-  borderRadius: 8,
-  width: 420,
-  maxHeight: "90vh",
-  overflowY: "auto"
-};
