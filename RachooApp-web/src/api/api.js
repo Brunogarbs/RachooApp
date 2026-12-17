@@ -6,7 +6,21 @@ const api = axios.create({
   baseURL: __API_URL__
 });
 
+// Quantas requisições estão em andamento: o aviso de "acordando o servidor"
+// aparece quando alguma demora (o plano grátis do Render dorme quando parado)
+let pendentes = 0;
+const ouvintes = new Set();
+function mudarPendentes(delta) {
+  pendentes = Math.max(0, pendentes + delta);
+  ouvintes.forEach(fn => fn(pendentes));
+}
+export function ouvirPendentes(fn) {
+  ouvintes.add(fn);
+  return () => ouvintes.delete(fn);
+}
+
 api.interceptors.request.use(config => {
+  mudarPendentes(1);
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -16,8 +30,12 @@ api.interceptors.request.use(config => {
 
 // Token expirado/inválido: limpa a sessão e volta para o login
 api.interceptors.response.use(
-  response => response,
+  response => {
+    mudarPendentes(-1);
+    return response;
+  },
   error => {
+    mudarPendentes(-1);
     const ehLogin = error.config?.url?.startsWith("/auth/");
     if (error.response?.status === 401 && !ehLogin) {
       localStorage.removeItem("token");

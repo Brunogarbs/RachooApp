@@ -18,6 +18,9 @@
   --deve-clara: #fbe9e7;
   --recebe: #0f7d56;
   --recebe-clara: #e2f3ec;
+  /* só para as moedas */
+  --moeda: #e0ac1f;
+  --moeda-escura: #9c7410;
 
   --fonte: "Bricolage Grotesque Variable", system-ui, sans-serif;
 
@@ -403,10 +406,21 @@ button.item {
 /* ---------- situação (topo do evento) ---------- */
 
 .situacao {
-  margin: 8px -20px 0;
-  padding: 24px 20px;
+  position: relative;
+  margin: 8px -20px 10px;
+  padding: 24px 20px 28px;
   background: var(--superficie);
-  border-block: 1px solid var(--linha);
+  border-top: 1px solid var(--linha);
+  filter: drop-shadow(0 1px 0 var(--linha));
+}
+
+/* borda serrilhada de comanda destacada do bloco */
+.situacao::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 8px;
+  background: conic-gradient(from -45deg at 50% 100%, var(--superficie) 90deg, transparent 0) 0 0 / 16px 8px repeat-x;
 }
 
 .situacao-frase {
@@ -586,7 +600,8 @@ button.item {
   .situacao {
     margin-inline: 0;
     border: 1px solid var(--linha);
-    border-radius: var(--raio);
+    border-bottom: 0;
+    border-radius: var(--raio) var(--raio) 0 0;
   }
 
   .folha-fundo {
@@ -598,9 +613,222 @@ button.item {
   }
 }
 
+/* ---------- dinheiro: moedas, carimbo, selo ---------- */
+
+.moeda {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 12px;
+  font-stretch: 75%;
+  letter-spacing: -0.02em;
+  color: var(--moeda-escura);
+  background: radial-gradient(circle at 32% 28%, #fff3c4 0 12%, var(--moeda) 46%, #c8930f 100%);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--moeda-escura) 45%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, #fff3c4 55%, transparent),
+    0 2px 0 var(--moeda-escura);
+}
+
+.moeda-girando {
+  animation: girar-moeda 1.1s linear infinite;
+}
+
+@keyframes girar-moeda {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* faixa "acordando o servidor" */
+.acordando {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 120;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px 10px 10px;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: #fff;
+  font-size: var(--t-xs);
+  line-height: 1.3;
+  box-shadow: 0 8px 24px rgb(28 37 41 / 0.25);
+  perspective: 200px;
+  animation: descer 0.3s ease-out;
+}
+
+@keyframes descer {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+/* comemoração de pagamento */
+.comemoracao {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgb(28 37 41 / 0.32);
+  animation: escurecer 0.2s ease-out;
+  cursor: pointer;
+}
+
+@keyframes escurecer {
+  from {
+    background: rgb(28 37 41 / 0);
+  }
+}
+
+.moeda-caindo {
+  position: absolute;
+  top: -60px;
+  animation-name: cair;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes cair {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(calc(100dvh + 120px)) rotate(var(--giro));
+  }
+}
+
+.carimbo {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 26px 16px;
+  border: 5px solid var(--recebe);
+  border-radius: 14px;
+  outline: 2px solid var(--recebe);
+  outline-offset: 4px;
+  color: var(--recebe);
+  background: color-mix(in srgb, var(--superficie) 94%, transparent);
+  transform: rotate(-8deg);
+  animation: carimbar 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both;
+}
+
+@keyframes carimbar {
+  0% {
+    opacity: 0;
+    transform: scale(2.6) rotate(4deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-9deg);
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.carimbo-titulo {
+  font-size: 3.5rem;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.carimbo-valor {
+  font-size: var(--t-lg);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.carimbo-quem {
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+/* login: moeda jogada para cima ao lado da marca */
+.entrada-marca {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+  perspective: 300px;
+}
+
+.entrada-marca .marca {
+  margin-bottom: 0;
+}
+
+.moeda-lancada {
+  width: 46px;
+  height: 46px;
+  font-size: 16px;
+  margin-bottom: 8px;
+  animation: lancar 1.1s cubic-bezier(0.3, 0, 0.4, 1) 0.2s both;
+}
+
+@keyframes lancar {
+  0% {
+    transform: translateY(0) rotateX(0);
+  }
+  45% {
+    transform: translateY(-70px) rotateX(900deg);
+  }
+  80% {
+    transform: translateY(0) rotateX(1440deg);
+  }
+  90% {
+    transform: translateY(-6px) rotateX(1440deg);
+  }
+  100% {
+    transform: translateY(0) rotateX(1440deg);
+  }
+}
+
+/* "Quitado": selo carimbado na situação */
+.selo-quitado {
+  display: inline-block;
+  margin: 8px 0 10px;
+  padding: 4px 14px;
+  border: 3px solid var(--recebe);
+  border-radius: 10px;
+  color: var(--recebe);
+  font-size: var(--t-xl);
+  font-weight: 800;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transform: rotate(-4deg);
+  animation: carimbar-selo 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes carimbar-selo {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(2deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+  }
+
+  .moeda-caindo {
+    display: none;
   }
 }
 
