@@ -1,11 +1,13 @@
 import { useState } from "react";
 import api, { mensagemErro } from "../api/api";
 import { formatarReais } from "../utils/format";
+import { useAviso } from "./Aviso";
+import Folha from "./Folha";
 
 const TIPOS = [
-  { value: "igual", label: "Igualmente" },
-  { value: "valores", label: "Por valores (R$)" },
-  { value: "porcentagem", label: "Por porcentagem (%)" }
+  { value: "igual", label: "Igual" },
+  { value: "valores", label: "Valores" },
+  { value: "porcentagem", label: "%" }
 ];
 
 const numero = v => Number(String(v ?? "").replace(",", "."));
@@ -21,7 +23,7 @@ function calcularDiferenca(tipo, valor, selecionados, partes) {
 }
 
 function textoDiferenca(tipo, diferenca) {
-  if (diferenca === 0) return "✔ Divisão fechada";
+  if (diferenca === 0) return "Divisão fechada";
   const abs = Math.abs(diferenca);
   const quanto = tipo === "valores"
     ? formatarReais(abs / 100)
@@ -69,6 +71,7 @@ export default function GastoFormModal({ pessoas, eventoId, gasto, onClose, onSa
   const [selecionados, setSelecionados] = useState(inicial.selecionados);
   const [partes, setPartes] = useState(inicial.partes); // pessoaId -> valor ou percentual digitado
   const [salvando, setSalvando] = useState(false);
+  const avisar = useAviso();
 
   const diferenca = calcularDiferenca(tipo, valor, selecionados, partes);
 
@@ -91,15 +94,15 @@ export default function GastoFormModal({ pessoas, eventoId, gasto, onClose, onSa
     e.preventDefault();
 
     if (!descricao.trim() || !valor || !pagoPorId || selecionados.length === 0) {
-      alert("Preencha descrição, valor, quem pagou e quem participa");
+      avisar("Preencha descrição, valor, quem pagou e quem participa", "erro");
       return;
     }
     if (numero(valor) <= 0) {
-      alert("O valor deve ser maior que zero");
+      avisar("O valor precisa ser maior que zero", "erro");
       return;
     }
     if (diferenca !== 0) {
-      alert(`A divisão não fecha (${textoDiferenca(tipo, diferenca)}).`);
+      avisar(`A divisão não fecha: ${textoDiferenca(tipo, diferenca)}`, "erro");
       return;
     }
 
@@ -118,102 +121,110 @@ export default function GastoFormModal({ pessoas, eventoId, gasto, onClose, onSa
       } else {
         await api.post("/gastos", corpo);
       }
+      avisar(gasto ? "Gasto salvo" : "Gasto adicionado");
       onSaved();
     } catch (err) {
-      alert(mensagemErro(err, "Erro ao salvar gasto"));
+      avisar(mensagemErro(err, "Não foi possível salvar o gasto"), "erro");
     } finally {
       setSalvando(false);
     }
   }
 
   return (
-    <div style={overlayStyle}>
-      <div style={modalStyle}>
-        <h2>{gasto ? "Editar Gasto" : "Novo Gasto"}</h2>
+    <Folha titulo={gasto ? "Editar gasto" : "Novo gasto"} onClose={onClose}>
+      <form onSubmit={salvar}>
+        <label className="campo">
+          <span>O que foi</span>
+          <input value={descricao} onChange={e => setDescricao(e.target.value)} placeholder="Ex.: Mercado" />
+        </label>
 
-        <form onSubmit={salvar}>
-          <input placeholder="Descrição" value={descricao} onChange={e => setDescricao(e.target.value)} />
+        <div className="campo-linha">
+          <label className="campo">
+            <span>Valor (R$)</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0.01"
+              value={valor}
+              onChange={e => setValor(e.target.value)}
+            />
+          </label>
+          <label className="campo">
+            <span>Quem pagou</span>
+            <select value={pagoPorId} onChange={e => setPagoPorId(e.target.value)}>
+              <option value="">Escolha</option>
+              {pessoas.map(p => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="Valor"
-            value={valor}
-            onChange={e => setValor(e.target.value)}
-          />
-
-          <select value={pagoPorId} onChange={e => setPagoPorId(e.target.value)}>
-            <option value="">Quem pagou?</option>
-            {pessoas.map(p => (
-              <option key={p.id} value={p.id}>{p.nome}</option>
-            ))}
-          </select>
-
-          <p style={{ marginBottom: 4 }}>Dividir:</p>
-          <select value={tipo} onChange={e => { setTipo(e.target.value); setPartes({}); }}>
+        <div className="campo">
+          <span id="tipo-divisao">Como dividir</span>
+          <div className="segmentos" role="group" aria-labelledby="tipo-divisao">
             {TIPOS.map(t => (
-              <option key={t.value} value={t.value}>{t.label}</option>
+              <button
+                key={t.value}
+                type="button"
+                aria-pressed={tipo === t.value}
+                onClick={() => { setTipo(t.value); setPartes({}); }}
+              >
+                {t.label}
+              </button>
             ))}
-          </select>
+          </div>
+        </div>
 
-          <p style={{ marginBottom: 4 }}>Entre:</p>
+        <ul className="lista" aria-label="Quem participa do gasto">
           {pessoas.map(p => {
             const marcado = selecionados.includes(p.id);
             return (
-              <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <label style={{ flex: 1 }}>
+              <li key={p.id} className="item" style={{ minHeight: 56, padding: "4px 0" }}>
+                <label className="item-corpo" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 48 }}>
                   <input type="checkbox" checked={marcado} onChange={() => togglePessoa(p.id)} />
-                  {p.nome}
+                  <span className="item-titulo">{p.nome}</span>
                 </label>
                 {tipo !== "igual" && marcado && (
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
-                    style={{ width: 90 }}
+                    style={{ width: 110 }}
                     placeholder={tipo === "valores" ? "R$" : "%"}
                     aria-label={`${tipo === "valores" ? "Valor" : "Percentual"} de ${p.nome}`}
                     value={partes[p.id] ?? ""}
                     onChange={e => setPartes({ ...partes, [p.id]: e.target.value })}
                   />
                 )}
-              </div>
+                {tipo === "igual" && marcado && valor && selecionados.length > 0 && (
+                  <span className="valor suave">
+                    {formatarReais(Math.floor(centavos(valor) / selecionados.length) / 100)}
+                  </span>
+                )}
+              </li>
             );
           })}
+        </ul>
 
-          {tipo !== "igual" && (
-            <p style={{ color: diferenca === 0 ? "green" : "#b45309" }}>
-              {textoDiferenca(tipo, diferenca)}{" "}
-              <button type="button" onClick={preencherIgualmente}>Preencher igualmente</button>
-            </p>
-          )}
-
-          <div style={{ marginTop: 10 }}>
-            <button type="submit" disabled={salvando}>Salvar</button>
-            <button type="button" onClick={onClose}>Cancelar</button>
+        {tipo !== "igual" && (
+          <div className="pontilhado" style={{ marginTop: 4 }}>
+            <span className={diferenca === 0 ? "recebe" : "deve"} style={{ fontWeight: 650 }}>
+              {textoDiferenca(tipo, diferenca)}
+            </span>
+            <span className="pontos" />
+            <button type="button" className="btn-texto" onClick={preencherIgualmente}>
+              Dividir igual
+            </button>
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        <button type="submit" className="btn btn-largo" style={{ marginTop: 16 }} disabled={salvando}>
+          {gasto ? "Salvar gasto" : "Adicionar gasto"}
+        </button>
+      </form>
+    </Folha>
   );
 }
-
-const overlayStyle = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.4)",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  zIndex: 1000
-};
-
-const modalStyle = {
-  background: "#fff",
-  padding: 20,
-  borderRadius: 8,
-  width: 360,
-  maxHeight: "90vh",
-  overflowY: "auto"
-};

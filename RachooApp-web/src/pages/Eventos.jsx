@@ -1,36 +1,25 @@
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { AuthContext } from "../contexts/AuthContext";
+import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
 
 export default function Eventos() {
-  const { user, logout } = useContext(AuthContext);
+  const { logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const avisar = useAviso();
 
   const [eventos, setEventos] = useState(null);
-  const [versao, setVersao] = useState(0); // incrementar => recarrega a lista
-  const [modal, setModal] = useState({ aberto: false, modo: "create", eventoId: null });
+  const [criando, setCriando] = useState(false);
 
   useEffect(() => {
     let ativo = true;
     api.get("/eventos")
       .then(({ data }) => ativo && setEventos(data))
-      .catch(err => alert(mensagemErro(err, "Erro ao carregar eventos")));
+      .catch(err => avisar(mensagemErro(err, "Não foi possível carregar seus eventos"), "erro"));
     return () => { ativo = false; };
-  }, [versao]);
-
-  const recarregar = () => setVersao(v => v + 1);
-
-  async function excluirEvento(id) {
-    if (!window.confirm("Excluir evento? Todos os gastos serão perdidos.")) return;
-    try {
-      await api.delete(`/eventos/${id}`);
-      recarregar();
-    } catch (err) {
-      alert(mensagemErro(err));
-    }
-  }
+  }, [avisar]);
 
   function sair() {
     logout();
@@ -38,55 +27,52 @@ export default function Eventos() {
   }
 
   return (
-    <div>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>Meus Eventos</h1>
-        <div>
-          {user && <span style={{ marginRight: 8 }}>Olá, {user.nome}</span>}
-          <button onClick={sair}>Sair</button>
-        </div>
+    <main className="pagina com-barra">
+      <header className="topo">
+        <span className="marca">rachoo</span>
+        <button className="btn-texto" onClick={sair}>Sair</button>
       </header>
 
-      <button onClick={() => setModal({ aberto: true, modo: "create", eventoId: null })}>
-        Criar evento
-      </button>
+      <h1>Seus eventos</h1>
 
-      {eventos === null && <p>Carregando...</p>}
-      {eventos?.length === 0 && <p>Você ainda não tem eventos.</p>}
+      {eventos === null && <p className="vazio">Carregando…</p>}
 
-      <ul>
-        {(eventos || []).map(ev => (
-          <li key={ev.id}>
-            <strong>{ev.nome}</strong>{" "}
-            {ev.papel === "participante" && (
-              <span style={{ color: "#666" }}>(participante · criado por {ev.criadoPor}) </span>
-            )}
-            <button onClick={() => navigate(`/eventos/${ev.id}`)}>Entrar</button>
-            {ev.papel === "dono" && (
-              <>
-                <button onClick={() => setModal({ aberto: true, modo: "edit", eventoId: ev.id })}>
-                  Editar
-                </button>
-                <button onClick={() => excluirEvento(ev.id)}>Excluir</button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+      {eventos?.length === 0 && (
+        <p className="vazio">
+          Nenhum evento ainda. Crie um para a viagem, o churrasco ou a república e chame a galera.
+        </p>
+      )}
+
+      {eventos?.length > 0 && (
+        <ul className="lista secao">
+          {eventos.map(ev => (
+            <li key={ev.id}>
+              <Link className="item" to={`/eventos/${ev.id}`}>
+                <div className="item-corpo">
+                  <div className="item-titulo">{ev.nome}</div>
+                  <div className="suave pequeno">
+                    {ev.papel === "dono" ? "Você organiza" : `Organizado por ${ev.criadoPor}`}
+                  </div>
+                </div>
+                <span className="chevron" aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="barra-acao">
+        <div>
+          <button className="btn btn-largo" onClick={() => setCriando(true)}>Novo evento</button>
+        </div>
+      </div>
 
       <EventoFormModal
-        aberto={modal.aberto}
-        modo={modal.modo}
-        eventoId={modal.eventoId}
-        onClose={() => setModal(m => ({ ...m, aberto: false }))}
-        onSuccess={(id, modo) => {
-          if (modo === "create") {
-            navigate(`/eventos/${id}`);
-          } else {
-            recarregar();
-          }
-        }}
+        aberto={criando}
+        modo="create"
+        onClose={() => setCriando(false)}
+        onSuccess={id => navigate(`/eventos/${id}`)}
       />
-    </div>
+    </main>
   );
 }
