@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import AccordionItem from "../components/AccordionItem";
+import GastoFormModal from "../components/GastoFormModal";
 import { formatarReais } from "../utils/format";
 
-const gastoVazio = { descricao: "", valor: "", pagoPorId: "", pessoasIds: [] };
+const DESCRICAO_DIVISAO = {
+  igual: "igualmente",
+  valores: "por valores",
+  porcentagem: "por porcentagem"
+};
 
 // Agrupa as transferências por quem vai receber
 function agruparPorRecebedor(acertoFinal) {
@@ -27,8 +32,6 @@ export default function EventoDashboard() {
   const [data, setData] = useState(null);
   const [versao, setVersao] = useState(0); // incrementar => recarrega
   const [mostrarModal, setMostrarModal] = useState(false);
-  const [novoGasto, setNovoGasto] = useState(gastoVazio);
-  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -42,46 +45,6 @@ export default function EventoDashboard() {
   }, [eventoId, versao, navigate]);
 
   const recarregar = () => setVersao(v => v + 1);
-
-  function abrirModal() {
-    // por padrão, divide entre todos
-    setNovoGasto({ ...gastoVazio, pessoasIds: data.pessoas.map(p => p.id) });
-    setMostrarModal(true);
-  }
-
-  function togglePessoa(id) {
-    setNovoGasto(g => ({
-      ...g,
-      pessoasIds: g.pessoasIds.includes(id)
-        ? g.pessoasIds.filter(p => p !== id)
-        : [...g.pessoasIds, id]
-    }));
-  }
-
-  async function criarGasto(e) {
-    e.preventDefault();
-    const { descricao, valor, pagoPorId, pessoasIds } = novoGasto;
-
-    if (!descricao || !valor || !pagoPorId || pessoasIds.length === 0) {
-      alert("Preencha todos os campos");
-      return;
-    }
-    if (Number(valor) <= 0) {
-      alert("O valor deve ser maior que zero");
-      return;
-    }
-
-    setSalvando(true);
-    try {
-      await api.post("/gastos", { ...novoGasto, valor: Number(valor), eventoId });
-      setMostrarModal(false);
-      recarregar();
-    } catch (err) {
-      alert(mensagemErro(err, "Erro ao salvar gasto"));
-    } finally {
-      setSalvando(false);
-    }
-  }
 
   async function excluirGasto(id) {
     if (!window.confirm("Excluir este gasto?")) return;
@@ -159,7 +122,7 @@ export default function EventoDashboard() {
 
       {ehDono && (
         <>
-          <button onClick={abrirModal} disabled={data.pessoas.length === 0}>
+          <button onClick={() => setMostrarModal(true)} disabled={data.pessoas.length === 0}>
             ➕ Adicionar gasto
           </button>
           {data.pessoas.length === 0 && (
@@ -179,11 +142,14 @@ export default function EventoDashboard() {
         >
           <p><strong>Pago por:</strong> {gasto.pagoPor.nome}</p>
 
-          <p><strong>Dividido entre:</strong></p>
+          <p>
+            <strong>Dividido {DESCRICAO_DIVISAO[gasto.tipoDivisao] || DESCRICAO_DIVISAO.igual} entre:</strong>
+          </p>
           <ul>
             {gasto.divisoes.map(d => (
               <li key={d.id}>
                 {d.pessoa.nome} → {formatarReais(d.valor)}
+                {d.percentual != null && ` (${d.percentual.toLocaleString("pt-BR")}%)`}
               </li>
             ))}
           </ul>
@@ -281,73 +247,16 @@ export default function EventoDashboard() {
       )}
 
       {mostrarModal && (
-        <div style={overlayStyle}>
-          <div style={modalStyle}>
-            <h2>Novo Gasto</h2>
-
-            <form onSubmit={criarGasto}>
-              <input
-                placeholder="Descrição"
-                value={novoGasto.descricao}
-                onChange={e => setNovoGasto({ ...novoGasto, descricao: e.target.value })}
-              />
-
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="Valor"
-                value={novoGasto.valor}
-                onChange={e => setNovoGasto({ ...novoGasto, valor: e.target.value })}
-              />
-
-              <select
-                value={novoGasto.pagoPorId}
-                onChange={e => setNovoGasto({ ...novoGasto, pagoPorId: e.target.value })}
-              >
-                <option value="">Quem pagou?</option>
-                {data.pessoas.map(p => (
-                  <option key={p.id} value={p.id}>{p.nome}</option>
-                ))}
-              </select>
-
-              <p>Dividir entre:</p>
-              {data.pessoas.map(p => (
-                <label key={p.id} style={{ display: "block" }}>
-                  <input
-                    type="checkbox"
-                    checked={novoGasto.pessoasIds.includes(p.id)}
-                    onChange={() => togglePessoa(p.id)}
-                  />
-                  {p.nome}
-                </label>
-              ))}
-
-              <div style={{ marginTop: 10 }}>
-                <button type="submit" disabled={salvando}>Salvar</button>
-                <button type="button" onClick={() => setMostrarModal(false)}>Cancelar</button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <GastoFormModal
+          pessoas={data.pessoas}
+          eventoId={eventoId}
+          onClose={() => setMostrarModal(false)}
+          onSaved={() => {
+            setMostrarModal(false);
+            recarregar();
+          }}
+        />
       )}
     </div>
   );
 }
-
-const overlayStyle = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.4)",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  zIndex: 1000
-};
-
-const modalStyle = {
-  background: "#fff",
-  padding: 20,
-  borderRadius: 8,
-  width: 320
-};

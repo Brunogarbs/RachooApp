@@ -53,7 +53,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/pessoas/evento/:eventoId` | Pessoas do evento |
 | PUT/DELETE | `/pessoas/:id` | Editar / remover (bloqueado se tiver gastos/pagamentos ou for o criador) |
 | PUT | `/pessoas/:id/pix` | `{ pixTipo, pixChave }` |
-| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, pessoasIds[] }` (divisão igual) |
+| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, tipoDivisao?, ... }` (veja abaixo) |
 | GET | `/gastos/evento/:eventoId` | Gastos do evento |
 | DELETE | `/gastos/:id` | Excluir gasto |
 | GET | `/divisoes/evento/:eventoId` | Transferências pendentes do acerto final (dono e participantes) |
@@ -62,3 +62,11 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | DELETE | `/pagamentos/:id` | Desfazer pagamento |
 
 `pixTipo`: `CPF`, `EMAIL`, `TELEFONE` ou `CHAVE_ALEATORIA`.
+
+### Divisão de gastos (`tipoDivisao`)
+
+| Tipo | Campos | Regra |
+|---|---|---|
+| `igual` (padrão) | `pessoasIds: [id, ...]` | Divide igualmente; centavos que sobram vão para as primeiras pessoas |
+| `valores` | `divisoes: [{ pessoaId, valor }]` | A soma precisa ser igual ao valor do gasto |
+| `porcentagem` | `divisoes: [{ pessoaId, percentual }]` | A soma precisa ser 100% (aceita até 2 casas decimais) |
