@@ -33,20 +33,26 @@ export async function enviarEmail(mensagem) {
     return;
   }
 
-  const resposta = await fetch(`${urlDoApp()}/api/email`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-segredo-email": process.env.EMAIL_SEGREDO || ""
-    },
-    body: JSON.stringify(mensagem),
-    redirect: "manual",
-    signal: AbortSignal.timeout(TEMPO_LIMITE)
-  });
+  const destino = `${urlDoApp()}/api/email`;
+  let resposta;
+  try {
+    resposta = await fetch(destino, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-segredo-email": process.env.EMAIL_SEGREDO || ""
+      },
+      body: JSON.stringify(mensagem),
+      redirect: "manual",
+      signal: AbortSignal.timeout(TEMPO_LIMITE)
+    });
+  } catch (err) {
+    throw new Error(`não foi possível chamar ${destino} (${err.cause?.code || err.message}). Confira APP_URL.`);
+  }
 
   if (!resposta.ok) {
     // Nunca registre o corpo do email: ele tem o link com o token
-    throw new Error(`O site respondeu ${resposta.status} ao pedido de envio de email.`);
+    throw new Error(`O site respondeu ${resposta.status} ao pedido de envio de email (${destino}).`);
   }
 }
 
