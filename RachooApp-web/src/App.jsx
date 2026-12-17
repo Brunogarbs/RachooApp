@@ -7,11 +7,13 @@ import ConfirmarEmail from "./pages/ConfirmarEmail";
 import Eventos from "./pages/Eventos";
 import EventoDashboard from "./pages/EventoDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Acordando from "./components/Acordando";
 
 export default function App() {
   return (
     <AuthProvider>
       <AvisoProvider>
+        <Acordando />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Navigate to="/eventos" replace />} />

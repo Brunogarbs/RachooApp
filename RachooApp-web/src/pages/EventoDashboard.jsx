@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
 import GastoFormModal from "../components/GastoFormModal";
 import { formatarReais } from "../utils/format";
+import ValorAnimado from "../components/ValorAnimado";
+import Carimbo from "../components/Carimbo";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -72,6 +74,9 @@ export default function EventoDashboard() {
   // null = fechado; { gasto: null } = novo gasto; { gasto } = editar esse gasto
   const [formGasto, setFormGasto] = useState(null);
   const [editandoEvento, setEditandoEvento] = useState(false);
+  // { valor, de, para } enquanto o carimbo de "Pago" está na tela
+  const [comemoracao, setComemoracao] = useState(null);
+  const fecharComemoracao = useCallback(() => setComemoracao(null), []);
 
   useEffect(() => {
     let ativo = true;
@@ -110,7 +115,8 @@ export default function EventoDashboard() {
     if (!window.confirm(`Confirmar que ${t.de.nome} pagou ${formatarReais(t.valor)} para ${t.para.nome}?`)) return;
     try {
       await api.post("/pagamentos", { eventoId, deId: t.de.id, paraId: t.para.id, valor: t.valor });
-      avisar("Pagamento registrado");
+      const quem = pessoa => (pessoa.id === data.minhaPessoaId ? "Você" : pessoa.nome);
+      setComemoracao({ valor: t.valor, de: quem(t.de), para: quem(t.para) });
       recarregar();
     } catch (err) {
       avisar(mensagemErro(err, "Não foi possível registrar o pagamento"), "erro");
@@ -163,7 +169,7 @@ export default function EventoDashboard() {
           {devo.length > 0 ? (
             <>
               <p className="situacao-frase">Você deve</p>
-              <span className="situacao-valor deve">{formatarReais(somar(devo))}</span>
+              <ValorAnimado className="situacao-valor deve" valor={somar(devo)} />
               {devo.length === 1 && <p className="situacao-frase">para {devo[0].para.nome}</p>}
               {devo.map(t => (
                 <div key={t.para.id} style={{ marginTop: 12 }}>
@@ -178,7 +184,7 @@ export default function EventoDashboard() {
           ) : recebo.length > 0 ? (
             <>
               <p className="situacao-frase">Você tem a receber</p>
-              <span className="situacao-valor recebe">{formatarReais(somar(recebo))}</span>
+              <ValorAnimado className="situacao-valor recebe" valor={somar(recebo)} />
               {recebo.map(t => (
                 <Pontilhado key={t.de.id} rotulo={`de ${t.de.nome}`} valor={t.valor} />
               ))}
@@ -186,7 +192,11 @@ export default function EventoDashboard() {
           ) : (
             <>
               <p className="situacao-frase">Sua parte</p>
-              <span className="situacao-valor recebe">Tudo pago</span>
+              {data.gastos.length ? (
+                <span className="selo-quitado">Quitado</span>
+              ) : (
+                <span className="situacao-valor recebe">R$ 0,00</span>
+              )}
               <p className="suave">
                 {data.gastos.length ? "Você não deve nada e ninguém te deve." : "Ainda não há gastos no evento."}
               </p>
@@ -379,6 +389,7 @@ export default function EventoDashboard() {
         onSuccess={recarregar}
         onDelete={() => navigate("/eventos")}
       />
+      {comemoracao && <Carimbo {...comemoracao} onFim={fecharComemoracao} />}
     </main>
   );
 }
