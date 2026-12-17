@@ -6,6 +6,16 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
+if (process.env.NODE_ENV === "production") {
+  if (process.env.JWT_SECRET.length < 32) {
+    console.error("❌ Em produção, JWT_SECRET precisa ter pelo menos 32 caracteres.");
+    process.exit(1);
+  }
+  if (!process.env.CORS_ORIGIN) {
+    console.warn("⚠️  CORS_ORIGIN não definido: a API aceita requisições de qualquer site.");
+  }
+}
+
 const PORT = Number(process.env.PORT) || 3333;
 
 app.listen(PORT, () => {

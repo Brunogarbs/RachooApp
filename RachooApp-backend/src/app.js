@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { Prisma } from "@prisma/client";
 
 import authRoutes from "./routes/auth.routes.js";
@@ -13,12 +15,29 @@ import pagamentoRoutes from "./routes/pagamento.routes.js";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || "*" }));
-app.use(express.json());
+// Atrás de um proxy/load balancer (Render, Railway, Nginx...), defina
+// TRUST_PROXY=1 para o rate limit enxergar o IP real do cliente
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+}
+
+app.use(helmet());
+const origens = (process.env.CORS_ORIGIN || "").split(",").map(o => o.trim()).filter(Boolean);
+app.use(cors({ origin: origens.length ? origens : "*" }));
+app.use(express.json({ limit: "100kb" }));
+
+// Freia tentativas de adivinhar senha e criação de contas em massa
+const limiteAuth = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT) || 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }
+});
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 
-app.use("/auth", authRoutes);
+app.use("/auth", limiteAuth, authRoutes);
 app.use("/eventos", eventoRoutes);
 app.use("/pessoas", pessoaRoutes);
 app.use("/gastos", gastoRoutes);
@@ -34,6 +53,12 @@ app.use((req, res) => {
 // Tratamento central de erros: sempre responde JSON, nunca HTML/stack trace
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "JSON inválido" });
+  }
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Requisição grande demais" });
+  }
   if (err.status && err.status < 500) {
     return res.status(err.status).json({ error: err.message });
   }

@@ -1,22 +1,22 @@
 import { prisma } from "../lib/prisma.js";
 import { buscarEventoDoUsuario, buscarPessoaDoUsuario } from "../utils/acesso.js";
 import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
-
-const PIX_TIPOS = ["CPF", "EMAIL", "TELEFONE", "CHAVE_ALEATORIA"];
+import { normalizarChavePix } from "../utils/pix.js";
 
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
 function lerPix(body) {
   const pixTipo = texto(body?.pixTipo) || null;
   const pixChave = texto(body?.pixChave) || null;
 
-  if (pixTipo && !PIX_TIPOS.includes(pixTipo)) {
-    return { erro: `Tipo de PIX inválido. Use: ${PIX_TIPOS.join(", ")}` };
-  }
   if (Boolean(pixTipo) !== Boolean(pixChave)) {
     return { erro: "Informe o tipo e a chave do PIX juntos" };
   }
+  if (!pixTipo) {
+    return { pixTipo: null, pixChave: null };
+  }
 
-  return { pixTipo, pixChave };
+  const { chave, erro } = normalizarChavePix(pixTipo, pixChave);
+  return erro ? { erro } : { pixTipo, pixChave: chave };
 }
 
 async function emailJaUsadoNoEvento(eventoId, email, ignorarId) {
