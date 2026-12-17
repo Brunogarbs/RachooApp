@@ -1,82 +1,83 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/api";
+import api, { mensagemErro } from "../api/api";
+import { AuthContext } from "../contexts/AuthContext";
 import EventoFormModal from "../components/EventoFormModal";
 
 export default function Eventos() {
-  const [eventos, setEventos] = useState([]);
-  const [modalAberto, setModalAberto] = useState(false);
-  const [modoModal, setModoModal] = useState("create");
-  const [eventoEditId, setEventoEditId] = useState(null);
-
+  const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  async function carregarEventos() {
-    const { data } = await api.get("/eventos");
-    setEventos(data);
-  }
-
-  function abrirCriar() {
-    setModoModal("create");
-    setEventoEditId(null);
-    setModalAberto(true);
-  }
-
-  function abrirEditar(id) {
-    setModoModal("edit");
-    setEventoEditId(id);
-    setModalAberto(true);
-  }
-
-  function entrarEvento(id) {
-    localStorage.setItem("eventoId", id);
-    navigate("/evento");
-  }
-
-  async function excluirEvento(id) {
-    if (!window.confirm("Excluir evento?")) return;
-    await api.delete(`/eventos/${id}`);
-    carregarEventos();
-  }
+  const [eventos, setEventos] = useState(null);
+  const [versao, setVersao] = useState(0); // incrementar => recarrega a lista
+  const [modal, setModal] = useState({ aberto: false, modo: "create", eventoId: null });
 
   useEffect(() => {
-    carregarEventos();
-  }, []);
+    let ativo = true;
+    api.get("/eventos")
+      .then(({ data }) => ativo && setEventos(data))
+      .catch(err => alert(mensagemErro(err, "Erro ao carregar eventos")));
+    return () => { ativo = false; };
+  }, [versao]);
+
+  const recarregar = () => setVersao(v => v + 1);
+
+  async function excluirEvento(id) {
+    if (!window.confirm("Excluir evento? Todos os gastos serão perdidos.")) return;
+    try {
+      await api.delete(`/eventos/${id}`);
+      recarregar();
+    } catch (err) {
+      alert(mensagemErro(err));
+    }
+  }
+
+  function sair() {
+    logout();
+    navigate("/login");
+  }
 
   return (
     <div>
-      <h1>Meus Eventos</h1>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1>Meus Eventos</h1>
+        <div>
+          {user && <span style={{ marginRight: 8 }}>Olá, {user.nome}</span>}
+          <button onClick={sair}>Sair</button>
+        </div>
+      </header>
 
-      <button onClick={abrirCriar}>Criar evento</button>
+      <button onClick={() => setModal({ aberto: true, modo: "create", eventoId: null })}>
+        Criar evento
+      </button>
+
+      {eventos === null && <p>Carregando...</p>}
+      {eventos?.length === 0 && <p>Você ainda não tem eventos.</p>}
 
       <ul>
-        {eventos.map(ev => (
+        {(eventos || []).map(ev => (
           <li key={ev.id}>
-            <strong>{ev.nome}</strong>
-
-            <button onClick={() => entrarEvento(ev.id)}>
-              Entrar
-            </button>
-
-            <button onClick={() => abrirEditar(ev.id)}>
+            <strong>{ev.nome}</strong>{" "}
+            <button onClick={() => navigate(`/eventos/${ev.id}`)}>Entrar</button>
+            <button onClick={() => setModal({ aberto: true, modo: "edit", eventoId: ev.id })}>
               Editar
             </button>
-
-            <button onClick={() => excluirEvento(ev.id)}>
-              Excluir
-            </button>
+            <button onClick={() => excluirEvento(ev.id)}>Excluir</button>
           </li>
         ))}
       </ul>
 
       <EventoFormModal
-        aberto={modalAberto}
-        modo={modoModal}
-        eventoId={eventoEditId}
-        onClose={() => setModalAberto(false)}
-        onSuccess={(id) => {
-          carregarEventos();
-          localStorage.setItem("eventoId", id);
+        aberto={modal.aberto}
+        modo={modal.modo}
+        eventoId={modal.eventoId}
+        onClose={() => setModal(m => ({ ...m, aberto: false }))}
+        onSuccess={(id, modo) => {
+          if (modo === "create") {
+            navigate(`/eventos/${id}`);
+          } else {
+            recarregar();
+          }
         }}
       />
     </div>

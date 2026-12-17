@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { dividirCentavos, paraCentavos } from "../src/utils/dinheiro.js";
+import { calcularSaldos, gerarTransferencias } from "../src/services/divisao.service.js";
+
+const pessoa = (id) => ({ id, nome: id, pixTipo: null, pixChave: null });
+const gasto = (pagoPorId, valor, partes) => ({
+  pagoPorId,
+  valor,
+  divisoes: Object.entries(partes).map(([pessoaId, v]) => ({ pessoaId, valor: v }))
+});
+
+test("dividirCentavos distribui os centavos que sobram", () => {
+  assert.deepEqual(dividirCentavos(10000, 3), [3334, 3333, 3333]);
+  assert.deepEqual(dividirCentavos(1, 2), [1, 0]);
+  assert.equal(dividirCentavos(12345, 7).reduce((a, b) => a + b), 12345);
+});
+
+test("paraCentavos evita erro de ponto flutuante", () => {
+  assert.equal(paraCentavos(0.1 + 0.2), 30);
+  assert.equal(paraCentavos("19.99"), 1999);
+});
+
+test("acerto: transferências zeram todos os saldos", () => {
+  const pessoas = ["ana", "caio", "duda", "edu"].map(pessoa);
+  const gastos = [
+    gasto("ana", 100, { ana: 25, caio: 25, duda: 25, edu: 25 }),
+    gasto("caio", 50, { ana: 12.5, caio: 12.5, duda: 12.5, edu: 12.5 })
+  ];
+
+  const saldos = calcularSaldos(pessoas, gastos);
+  const transferencias = gerarTransferencias(saldos);
+
+  const final = Object.fromEntries(saldos.map(s => [s.pessoa.id, s.saldo]));
+  for (const t of transferencias) {
+    final[t.de.id] += paraCentavos(t.valor);
+    final[t.para.id] -= paraCentavos(t.valor);
+    assert.ok(t.para.id, "transferência deve trazer o id do recebedor");
+  }
+  assert.ok(Object.values(final).every(v => v === 0));
+  assert.equal(transferencias.length, 3);
+});
+
+test("acerto: sem gastos não há transferências", () => {
+  assert.deepEqual(gerarTransferencias(calcularSaldos([pessoa("a")], [])), []);
+});

@@ -1,51 +1,70 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../lib/prisma.js";
+import { buscarEventoDoUsuario, buscarPessoaDoUsuario } from "../utils/acesso.js";
+import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
 
-const prisma = new PrismaClient();
+const PIX_TIPOS = ["CPF", "EMAIL", "TELEFONE", "CHAVE_ALEATORIA"];
+
+// Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
+function lerPix(body) {
+  const pixTipo = texto(body?.pixTipo) || null;
+  const pixChave = texto(body?.pixChave) || null;
+
+  if (pixTipo && !PIX_TIPOS.includes(pixTipo)) {
+    return { erro: `Tipo de PIX inválido. Use: ${PIX_TIPOS.join(", ")}` };
+  }
+  if (Boolean(pixTipo) !== Boolean(pixChave)) {
+    return { erro: "Informe o tipo e a chave do PIX juntos" };
+  }
+
+  return { pixTipo, pixChave };
+}
+
+async function emailJaUsadoNoEvento(eventoId, email, ignorarId) {
+  const existente = await prisma.pessoa.findFirst({
+    where: {
+      eventoId,
+      email: filtroEmail(email),
+      ...(ignorarId && { NOT: { id: ignorarId } })
+    }
+  });
+  return Boolean(existente);
+}
 
 // Criar pessoa
 export async function createPessoa(req, res) {
-  const { nome, email, pixTipo, pixChave, eventoId } = req.body;
+  const nome = texto(req.body?.nome);
+  const email = normalizarEmail(req.body?.email);
+  const { eventoId } = req.body ?? {};
 
   if (!nome || !email || !eventoId) {
     return res.status(400).json({ error: "Nome, email e evento são obrigatórios" });
   }
-
-  // Verifica se o evento pertence ao usuário
-  const evento = await prisma.evento.findFirst({
-    where: { id: eventoId, userId: req.userId }
-  });
-
-  if (!evento) {
-    return res.status(403).json({ error: "Evento inválido" });
+  if (!emailValido(email)) {
+    return res.status(400).json({ error: "Email inválido" });
   }
 
-  // Verifica se existe usuário com esse email
-  const user = await prisma.user.findUnique({
-    where: { email }
-  });
-
-  const jaExiste = await prisma.pessoa.findFirst({
-    where: {
-      eventoId,
-      email
-    }
-  });
-
-  if (jaExiste) {
-    return res.status(400).json({
-      error: "Já existe uma pessoa com este email no evento"
-    });
+  const pix = lerPix(req.body);
+  if (pix.erro) {
+    return res.status(400).json({ error: pix.erro });
   }
 
+  const evento = await buscarEventoDoUsuario(eventoId, req.userId);
+
+  if (await emailJaUsadoNoEvento(evento.id, email)) {
+    return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
+  }
+
+  // Se já existir um usuário com esse email, a pessoa fica vinculada a ele
+  const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
 
   const pessoa = await prisma.pessoa.create({
     data: {
       nome,
       email,
-      pixTipo,
-      pixChave,
-      eventoId,
-      userId: user?.id || null
+      pixTipo: pix.pixTipo,
+      pixChave: pix.pixChave,
+      eventoId: evento.id,
+      userId: user?.id ?? null
     }
   });
 
@@ -54,10 +73,11 @@ export async function createPessoa(req, res) {
 
 // Listar pessoas do evento
 export async function listPessoas(req, res) {
-  const { eventoId } = req.params;
+  const evento = await buscarEventoDoUsuario(req.params.eventoId, req.userId);
 
   const pessoas = await prisma.pessoa.findMany({
-    where: { eventoId }
+    where: { eventoId: evento.id },
+    orderBy: { nome: "asc" }
   });
 
   return res.json(pessoas);
@@ -65,63 +85,80 @@ export async function listPessoas(req, res) {
 
 // Deletar pessoa
 export async function deletePessoa(req, res) {
-  const { id } = req.params;
-
-  const pessoa = await prisma.pessoa.findUnique({
-    where: { id }
-  });
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
 
   if (pessoa.userId === req.userId) {
     return res.status(400).json({ error: "Não é possível remover o criador do evento" });
   }
-  await prisma.pessoa.delete({
-    where: { id }
+
+  // Remover uma pessoa com gastos apagaria (em cascata) gastos e divisões,
+  // deixando o acerto do evento inconsistente. Exige excluir os gastos antes.
+  const participacoes = await prisma.gasto.count({
+    where: {
+      OR: [{ pagoPorId: pessoa.id }, { divisoes: { some: { pessoaId: pessoa.id } } }]
+    }
   });
+
+  if (participacoes > 0) {
+    return res.status(409).json({
+      error: "Esta pessoa participa de gastos do evento. Exclua esses gastos antes de removê-la."
+    });
+  }
+
+  await prisma.pessoa.delete({ where: { id: pessoa.id } });
 
   return res.status(204).send();
 }
 
-// Atualizar pessoa
+// Atualizar pessoa (apenas os campos enviados são alterados)
 export async function updatePessoa(req, res) {
-  const { id } = req.params;
-  const { nome, email, pixTipo, pixChave } = req.body;
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
+  const data = {};
 
-  const pessoa = await prisma.pessoa.findUnique({ where: { id } });
-
-  if (!pessoa) {
-    return res.status(404).json({ error: "Pessoa não encontrada" });
-  }
-
-  // Não permitir alterar o vínculo do criador
-  if (pessoa.userId === req.userId && email !== pessoa.email) {
-    return res.status(400).json({
-      error: "Não é possível alterar o email do criador do evento"
-    });
-  }
-
-  const jaExiste = await prisma.pessoa.findFirst({
-    where: {
-      eventoId: pessoa.eventoId,
-      email,
-      NOT: { id }
+  if (req.body?.nome !== undefined) {
+    data.nome = texto(req.body.nome);
+    if (!data.nome) {
+      return res.status(400).json({ error: "Nome é obrigatório" });
     }
-  });
-
-  if (jaExiste) {
-    return res.status(400).json({
-      error: "Já existe uma pessoa com este email no evento"
-    });
   }
 
+  if (req.body?.email !== undefined) {
+    const email = normalizarEmail(req.body.email);
+
+    if (!emailValido(email)) {
+      return res.status(400).json({ error: "Email inválido" });
+    }
+
+    if (email !== pessoa.email.toLowerCase()) {
+      // Não permitir alterar o vínculo do criador
+      if (pessoa.userId === req.userId) {
+        return res.status(400).json({
+          error: "Não é possível alterar o email do criador do evento"
+        });
+      }
+
+      if (await emailJaUsadoNoEvento(pessoa.eventoId, email, pessoa.id)) {
+        return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
+      }
+
+      const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
+      data.email = email;
+      data.userId = user?.id ?? null;
+    }
+  }
+
+  if (req.body?.pixTipo !== undefined || req.body?.pixChave !== undefined) {
+    const pix = lerPix(req.body);
+    if (pix.erro) {
+      return res.status(400).json({ error: pix.erro });
+    }
+    data.pixTipo = pix.pixTipo;
+    data.pixChave = pix.pixChave;
+  }
 
   const pessoaAtualizada = await prisma.pessoa.update({
-    where: { id },
-    data: {
-      nome,
-      email,
-      pixTipo,
-      pixChave
-    }
+    where: { id: pessoa.id },
+    data
   });
 
   return res.json(pessoaAtualizada);
@@ -129,14 +166,17 @@ export async function updatePessoa(req, res) {
 
 // Atualizar PIX
 export async function updatePix(req, res) {
-  const { id } = req.params;
-  const { pixTipo, pixChave } = req.body;
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
 
-  const pessoa = await prisma.pessoa.update({
-    where: { id },
-    data: { pixTipo, pixChave }
+  const pix = lerPix(req.body);
+  if (pix.erro) {
+    return res.status(400).json({ error: pix.erro });
+  }
+
+  const pessoaAtualizada = await prisma.pessoa.update({
+    where: { id: pessoa.id },
+    data: { pixTipo: pix.pixTipo, pixChave: pix.pixChave }
   });
 
-  return res.json(pessoa);
+  return res.json(pessoaAtualizada);
 }
-

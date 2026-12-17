@@ -15,7 +15,7 @@ router.use(authMiddleware);
 router.post("/", createPessoa);
 router.get("/evento/:eventoId", listPessoas);
 router.put("/:id/pix", updatePix);
-router.put("/:id", authMiddleware, updatePessoa);
-router.delete("/:id", authMiddleware, deletePessoa);
+router.put("/:id", updatePessoa);
+router.delete("/:id", deletePessoa);
 
 export default router;
