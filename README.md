@@ -55,6 +55,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | PUT | `/pessoas/:id/pix` | `{ pixTipo, pixChave }` |
 | POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, tipoDivisao?, ... }` (veja abaixo) |
 | GET | `/gastos/evento/:eventoId` | Gastos do evento |
+| PUT | `/gastos/:id` | Editar gasto: mesmo corpo do POST (sem `eventoId`); substitui a divisão inteira |
 | DELETE | `/gastos/:id` | Excluir gasto |
 | GET | `/divisoes/evento/:eventoId` | Transferências pendentes do acerto final (dono e participantes) |
 | GET | `/dashboard/evento/:eventoId` | Resumo, saldos, acerto, pagamentos e gastos (dono e participantes) |

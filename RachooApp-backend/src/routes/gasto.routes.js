@@ -3,6 +3,7 @@ import { authMiddleware } from "../middlewares/auth.middleware.js";
 import {
   createGasto,
   listGastos,
+  updateGasto,
   deleteGasto
 } from "../controllers/gasto.controller.js";
 
@@ -12,6 +13,7 @@ router.use(authMiddleware);
 
 router.post("/", createGasto);
 router.get("/evento/:eventoId", listGastos);
+router.put("/:id", updateGasto);
 router.delete("/:id", deleteGasto);
 
 export default router;

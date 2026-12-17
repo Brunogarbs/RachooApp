@@ -31,7 +31,8 @@ export default function EventoDashboard() {
 
   const [data, setData] = useState(null);
   const [versao, setVersao] = useState(0); // incrementar => recarrega
-  const [mostrarModal, setMostrarModal] = useState(false);
+  // null = fechado; { gasto: null } = novo gasto; { gasto } = editar esse gasto
+  const [formGasto, setFormGasto] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -122,7 +123,7 @@ export default function EventoDashboard() {
 
       {ehDono && (
         <>
-          <button onClick={() => setMostrarModal(true)} disabled={data.pessoas.length === 0}>
+          <button onClick={() => setFormGasto({ gasto: null })} disabled={data.pessoas.length === 0}>
             ➕ Adicionar gasto
           </button>
           {data.pessoas.length === 0 && (
@@ -153,7 +154,12 @@ export default function EventoDashboard() {
               </li>
             ))}
           </ul>
-          {ehDono && <button onClick={() => excluirGasto(gasto.id)}>🗑️ Excluir gasto</button>}
+          {ehDono && (
+            <>
+              <button onClick={() => setFormGasto({ gasto })}>✏️ Editar gasto</button>
+              <button onClick={() => excluirGasto(gasto.id)}>🗑️ Excluir gasto</button>
+            </>
+          )}
         </AccordionItem>
       ))}
       <hr />
@@ -246,13 +252,15 @@ export default function EventoDashboard() {
         </>
       )}
 
-      {mostrarModal && (
+      {formGasto && (
         <GastoFormModal
+          key={formGasto.gasto?.id ?? "novo"}
           pessoas={data.pessoas}
           eventoId={eventoId}
-          onClose={() => setMostrarModal(false)}
+          gasto={formGasto.gasto}
+          onClose={() => setFormGasto(null)}
           onSaved={() => {
-            setMostrarModal(false);
+            setFormGasto(null);
             recarregar();
           }}
         />
