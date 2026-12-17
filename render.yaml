@@ -1,0 +1,28 @@
+# Blueprint do Render: cria a API do RachooApp.
+# No Render: New > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: rachoo-api
+    runtime: node
+    plan: free
+    rootDir: RachooApp-backend
+    buildCommand: npm ci && npx prisma generate
+    # Plano grátis não tem "pre-deploy": as migrations rodam no start
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      # Connection string DIRETA do Neon (sem "-pooler" no host)
+      - key: DATABASE_URL
+        sync: false
+      # URL do site na Vercel, ex.: https://rachoo.vercel.app
+      - key: CORS_ORIGIN
+        sync: false

@@ -53,16 +53,36 @@ docker compose up -d --build
 - **HTTPS:** coloque um proxy com TLS na frente (Caddy, Nginx com Certbot, ou Cloudflare) apontando para a porta 8080.
 - Para atualizar: `git pull && docker compose up -d --build`.
 
-### Opção 2: serviços gerenciados
+### Opção 2: Neon + Render + Vercel (sem servidor próprio)
 
-- **Banco:** qualquer PostgreSQL gerenciado (Neon, Supabase, Render, Railway).
-- **API** (Render, Railway, Fly.io…): use o `RachooApp-backend/Dockerfile`, ou build `npm ci` e start `npm run migrate && npm start`. Variáveis:
-  - `DATABASE_URL`;
-  - `JWT_SECRET` (32+ caracteres);
-  - `NODE_ENV=production`;
-  - `CORS_ORIGIN=https://seu-site`;
-  - `TRUST_PROXY=1`.
-- **Web** (Vercel, Netlify…): pasta `RachooApp-web`, build `npm run build`, saída `dist`, com a variável `VITE_API_URL=https://sua-api`. O redirecionamento das rotas do React já está configurado (`vercel.json` e `public/_redirects`).
+Siga nesta ordem: cada passo usa uma URL do anterior.
+
+**1. Banco no [Neon](https://neon.tech)**
+1. Crie um projeto (região perto dos usuários, ex.: São Paulo `sa-east-1`, se disponível).
+2. Em *Connect*, **desligue "Connection pooling"** e copie a connection string. Ela fica assim: `postgresql://usuario:senha@ep-xxx.sa-east-1.aws.neon.tech/neondb?sslmode=require`, **sem** `-pooler` no host, porque as migrations do Prisma não funcionam pelo pooler.
+
+**2. API no [Render](https://render.com)**
+1. *New → Blueprint* e escolha este repositório. O `render.yaml` cria o serviço `rachoo-api` com build, start, health check e um `JWT_SECRET` gerado automaticamente.
+2. Preencha as variáveis que ele pedir:
+   - `DATABASE_URL`: a string do Neon do passo 1;
+   - `CORS_ORIGIN`: deixe `https://example.com` por enquanto e troque no passo 4.
+3. Espere o deploy e copie a URL do serviço, ex.: `https://rachoo-api.onrender.com`. Abra `/health` nela: deve mostrar `{"status":"ok"}`.
+
+**3. Site na [Vercel](https://vercel.com)**
+1. *Add New → Project* e importe este repositório.
+2. **Root Directory:** `RachooApp-web`. O framework (Vite) é detectado sozinho.
+3. Em *Environment Variables*, adicione `VITE_API_URL` = a URL do Render do passo 2, sem `/` no final.
+4. *Deploy*. Copie a URL do site, ex.: `https://rachoo.vercel.app`.
+
+**4. Ligar os dois**
+1. No Render, troque `CORS_ORIGIN` pela URL da Vercel (para mais de um domínio, separe por vírgula) e salve; o Render reinicia a API.
+2. Abra o site e crie sua conta.
+
+**Observações**
+- No plano grátis, o Render "dorme" depois de ~15 min sem uso; o primeiro acesso leva até 1 minuto (o login mostra um aviso).
+- Os deploys de *preview* da Vercel têm outros domínios e serão bloqueados pelo CORS, a menos que você os inclua em `CORS_ORIGIN`.
+- **Ao trocar `VITE_API_URL`, refaça o deploy na Vercel**, porque a variável é embutida no build.
+- Novas migrations rodam sozinhas a cada deploy da API (no start).
 
 ## Endpoints
 
