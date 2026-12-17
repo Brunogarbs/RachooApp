@@ -1,4 +1,4 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
@@ -13,6 +13,17 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [demorando, setDemorando] = useState(false);
+
+  // No plano grátis do Render a API "dorme" e leva ~1 min para acordar
+  useEffect(() => {
+    if (!enviando) return;
+    const timer = setTimeout(() => setDemorando(true), 4000);
+    return () => {
+      clearTimeout(timer);
+      setDemorando(false);
+    };
+  }, [enviando]);
 
   // Já logado: não mostra a tela de login
   if (localStorage.getItem("token")) {
@@ -83,6 +94,11 @@ export default function Login() {
         </label>
 
         {erro && <p className="erro" role="alert">{erro}</p>}
+        {demorando && (
+          <p className="suave pequeno" role="status" style={{ marginBottom: 14 }}>
+            Acordando o servidor. Na primeira vez do dia isso pode levar até um minuto.
+          </p>
+        )}
 
         <button type="submit" className="btn btn-largo" disabled={enviando}>
           {cadastro ? "Criar conta" : "Entrar"}
