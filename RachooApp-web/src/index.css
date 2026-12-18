@@ -2266,7 +2266,10 @@ textarea:focus {
   justify-content: center;
   min-height: 44px;
   margin: 4px 0 0;
-  color-scheme: normal; /* o iframe do Google não herda o tema escuro */
+  /* O botão é um iframe do Google, que é sempre "light". Se o esquema de
+     cores de quem o contém for outro, o navegador pinta um fundo opaco
+     (a caixa branca em volta). Mesmo no tema escuro, aqui fica "light". */
+  color-scheme: light;
 }
 
 .botao-google-falhou {
