@@ -29,6 +29,8 @@ model User {
   // Sobe ao trocar a senha ou "sair de todos os aparelhos": os tokens
   // antigos (que levam a versão anterior) deixam de valer
   tokenVersao          Int       @default(0)
+  // Quando aceitou os Termos e declarou ter 18 anos ou mais (cadastro)
+  termosAceitosEm      DateTime?
   createdAt            DateTime  @default(now())
 
   eventos        Evento[]

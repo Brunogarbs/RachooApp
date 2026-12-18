@@ -2653,3 +2653,18 @@ a.linha-botao {
   color: inherit;
   text-decoration: none;
 }
+
+.aceite-google {
+  margin: 8px 0 0;
+  font-size: var(--t-xs);
+}
+
+.aceite-caixa {
+  margin: 4px 0 16px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.aceite-caixa a {
+  color: var(--caneta);
+}

@@ -39,7 +39,7 @@ export function Privacidade() {
 
       <h2>Dados que guardamos</h2>
       <ul>
-        <li><strong>Conta:</strong> nome e email. A senha nunca é guardada como você digita, só uma versão embaralhada (hash) que não dá para reverter. Se você entra com o Google, guardamos o identificador da sua conta Google.</li>
+        <li><strong>Conta:</strong> nome e email. A senha nunca é guardada como você digita, só uma versão embaralhada (hash) que não dá para reverter. Se você entra com o Google, guardamos o identificador da sua conta Google. Também guardamos quando você aceitou estes termos e declarou ter 18 anos ou mais.</li>
         <li><strong>Eventos:</strong> nome, descrição e foto do evento; nomes (e emails, quando informados) das pessoas; gastos, divisões, categorias, pagamentos e comprovantes anexados.</li>
         <li><strong>Chave PIX:</strong> a que você (ou quem organiza o evento) cadastrar, para que quem te deve saiba para onde pagar.</li>
         <li><strong>Histórico:</strong> quem lançou, editou ou excluiu gastos e pagamentos, quem trocou chave PIX, e quando.</li>
@@ -88,7 +88,7 @@ export function Privacidade() {
       <h2>Seus direitos</h2>
       <p>Pela LGPD, você pode, a qualquer momento:</p>
       <ul>
-        <li><strong>Ver e levar seus dados:</strong> em Conta &gt; Baixar meus dados, você recebe um arquivo com tudo o que guardamos.</li>
+        <li><strong>Ver e levar seus dados:</strong> em Conta &gt; Baixar meus dados, você recebe um arquivo com os dados da sua conta: seus eventos, sua parte nos gastos, seus pagamentos e sua chave PIX. Dados de outras pessoas dos eventos (nomes, emails, chaves PIX) não entram, porque não são seus.</li>
         <li><strong>Corrigir:</strong> mude nome e PIX em Conta e em Meus dados de cada evento.</li>
         <li><strong>Apagar:</strong> em Conta &gt; Excluir minha conta.</li>
         <li><strong>Desligar notificações:</strong> em Conta, a qualquer hora.</li>
@@ -103,7 +103,11 @@ export function Privacidade() {
       </p>
 
       <h2>Idade</h2>
-      <p>O rachoo é para maiores de 18 anos. Menores só com autorização e acompanhamento dos responsáveis.</p>
+      <p>
+        O rachoo é só para maiores de 18 anos. No cadastro, você declara ter 18 anos ou mais. Não pedimos data de
+        nascimento para não coletar mais dados do que o necessário. Se soubermos de uma conta de menor de idade, ela
+        será encerrada e os dados, apagados.
+      </p>
 
       <h2>Mudanças</h2>
       <p>Se esta política mudar de forma importante, avisaremos no app antes de valer.</p>
@@ -128,6 +132,7 @@ export function Termos() {
 
       <h2>Sua conta</h2>
       <ul>
+        <li>Você precisa ter 18 anos ou mais.</li>
         <li>Use dados verdadeiros e um email seu.</li>
         <li>Guarde sua senha. Se desconfiar de algo, troque a senha e use "Sair de todos os aparelhos".</li>
         <li>Você responde pelo que é feito com a sua conta.</li>

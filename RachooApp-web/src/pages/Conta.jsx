@@ -196,25 +196,25 @@ export default function Conta() {
         <ul className="cartao lista-agrupada">
           <li className="linha">
             <button type="button" className="linha-botao" onClick={baixarDados} disabled={baixando}>
-            <span className="atalho-icone"><Icone nome="baixar" /></span>
-            <span className="item-corpo">
-              <span className="item-titulo">{baixando ? "Preparando…" : "Baixar meus dados"}</span>
-              <span className="suave pequeno linha-sub">Arquivo com tudo o que o rachoo guarda da sua conta</span>
-            </span>
+              <span className="atalho-icone"><Icone nome="baixar" /></span>
+              <span className="item-corpo">
+                <span className="item-titulo">{baixando ? "Preparando…" : "Baixar meus dados"}</span>
+                <span className="suave pequeno linha-sub">Arquivo com os dados da sua conta no rachoo</span>
+              </span>
             </button>
           </li>
           <li className="linha">
             <Link to="/privacidade" className="linha-botao">
-            <span className="atalho-icone"><Icone nome="cadeado" /></span>
-            <span className="item-corpo item-titulo">Política de privacidade</span>
-            <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+              <span className="atalho-icone"><Icone nome="cadeado" /></span>
+              <span className="item-corpo item-titulo">Política de privacidade</span>
+              <Icone nome="chevron" tamanho={16} className="cartao-seta" />
             </Link>
           </li>
           <li className="linha">
             <Link to="/termos" className="linha-botao">
-            <span className="atalho-icone"><Icone nome="documento" /></span>
-            <span className="item-corpo item-titulo">Termos de uso</span>
-            <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+              <span className="atalho-icone"><Icone nome="documento" /></span>
+              <span className="item-corpo item-titulo">Termos de uso</span>
+              <Icone nome="chevron" tamanho={16} className="cartao-seta" />
             </Link>
           </li>
         </ul>

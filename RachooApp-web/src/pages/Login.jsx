@@ -23,6 +23,7 @@ export default function Login() {
   const [email, setEmail] = useState(params.get("email") || "");
   const [senha, setSenha] = useState("");
   const [repetir, setRepetir] = useState("");
+  const [aceite, setAceite] = useState(false);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   // Login recusado porque o email ainda não foi confirmado
@@ -75,7 +76,7 @@ export default function Login() {
       } else if (cadastro) {
         if (!senhaValida(senha)) throw new Error("A senha precisa de 8 caracteres ou mais, com maiúscula, minúscula, número e caractere especial");
         if (senha !== repetir) throw new Error("As senhas não são iguais");
-        setCadastrado(await register(nome, email, senha, convite));
+        setCadastrado(await register(nome, email, senha, convite, aceite));
         setSenha("");
         setRepetir("");
         setModo("confira");
@@ -185,6 +186,10 @@ export default function Login() {
       {googleDisponivel && (
         <>
           <BotaoGoogle onCredencial={comGoogle} texto={cadastro ? "signup_with" : "continue_with"} />
+          <p className="suave pequeno aceite-termos aceite-google">
+            Ao continuar com o Google, você declara ter 18 anos ou mais e aceita os{" "}
+            <Link to="/termos">Termos de uso</Link> e a <Link to="/privacidade">Política de privacidade</Link>.
+          </p>
           <div className="divisor-ou"><span>ou com email</span></div>
         </>
       )}
@@ -215,12 +220,22 @@ export default function Login() {
           <CampoSenha rotulo="Senha" valor={senha} onChange={setSenha} />
         )}
 
+        {cadastro && (
+          <label className="opcao pequeno aceite-caixa">
+            <input type="checkbox" checked={aceite} onChange={e => setAceite(e.target.checked)} required />
+            <span>
+              Tenho 18 anos ou mais e aceito os <Link to="/termos">Termos de uso</Link> e a{" "}
+              <Link to="/privacidade">Política de privacidade</Link>
+            </span>
+          </label>
+        )}
+
         {erro && <p className="erro" role="alert">{erro}</p>}
 
         <button
           type="submit"
           className="btn btn-largo"
-          disabled={enviando || (cadastro && (!senhaValida(senha) || senha !== repetir))}
+          disabled={enviando || (cadastro && (!senhaValida(senha) || senha !== repetir || !aceite))}
         >
           {cadastro ? "Criar conta" : "Entrar"}
         </button>
@@ -233,13 +248,6 @@ export default function Login() {
       )}
 
       {naoConfirmado && <ReenviarConfirmacao email={email} convite={convite} esperarAntes={false} />}
-
-      {cadastro && (
-        <p className="suave pequeno aceite-termos">
-          Ao criar a conta, com email ou Google, você concorda com os <Link to="/termos">Termos de uso</Link> e a{" "}
-          <Link to="/privacidade">Política de privacidade</Link>.
-        </p>
-      )}
 
       <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
         {cadastro ? "Já tem conta?" : "Primeira vez por aqui?"}{" "}
