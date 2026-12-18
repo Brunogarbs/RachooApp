@@ -1,9 +1,10 @@
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mudarTema, useTema } from "../utils/tema";
 import Avatar from "./Avatar";
 import Icone from "./Icone";
+import { instalar, ouvirInstalacao, podeInstalar } from "../utils/instalar";
 
 const APARENCIAS = [
   { id: "claro", label: "Claro" },
@@ -34,6 +35,9 @@ export default function MenuLateral({ onClose }) {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const painel = useRef(null);
+  const [instalavel, setInstalavel] = useState(podeInstalar());
+
+  useEffect(() => ouvirInstalacao(setInstalavel), []);
 
   useEffect(() => {
     const fecharComEsc = e => e.key === "Escape" && onClose();
@@ -76,6 +80,14 @@ export default function MenuLateral({ onClose }) {
               </NavLink>
             </li>
           ))}
+          {instalavel && (
+            <li>
+              <button type="button" className="menu-link" onClick={() => instalar()}>
+                <Icone nome="baixar" />
+                Instalar o app
+              </button>
+            </li>
+          )}
         </ul>
 
         <div className="menu-aparencia">

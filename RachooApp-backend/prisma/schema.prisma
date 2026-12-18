@@ -8,11 +8,11 @@ datasource db {
 }
 
 model User {
-  id    String @id @default(uuid())
-  nome  String
-  email String @unique
+  id       String  @id @default(uuid())
+  nome     String
+  email    String  @unique
   // Vazia em quem só entra pelo Google (pode criar uma pelo "esqueci minha senha")
-  senha String?
+  senha    String?
   // "sub" da conta Google vinculada
   googleId String? @unique
 
@@ -31,44 +31,45 @@ model User {
   tokenVersao          Int       @default(0)
   createdAt            DateTime  @default(now())
 
-  eventos Evento[]
-  gastosCriados Gasto[] @relation("CriadoPor")
-  atividades    Atividade[]
-  pessoas Pessoa[]
+  eventos        Evento[]
+  gastosCriados  Gasto[]         @relation("CriadoPor")
+  atividades     Atividade[]
+  inscricoesPush PushInscricao[]
+  pessoas        Pessoa[]
 }
 
 model Evento {
-  id         String      @id @default(uuid())
-  nome       String
-  descricao  String?
+  id               String        @id @default(uuid())
+  nome             String
+  descricao        String?
   // Emoji escolhido como ícone (quando não há foto)
-  icone      String?
+  icone            String?
   // Quando a foto mudou (também serve para invalidar o cache do app)
   fotoAtualizadaEm DateTime?
-  foto       EventoFoto?
-  userId     String
-  user       User        @relation(fields: [userId], references: [id])
+  foto             EventoFoto?
+  userId           String
+  user             User          @relation(fields: [userId], references: [id])
   // Código do link de convite (/convite/<codigo>)
-  codigoConvite String   @unique
-  pessoas    Pessoa[]
-  gastos     Gasto[]
-  atividades Atividade[]
-  pagamentos Pagamento[]
-  comprovantes Comprovante[]
-  createdAt  DateTime    @default(now())
+  codigoConvite    String        @unique
+  pessoas          Pessoa[]
+  gastos           Gasto[]
+  atividades       Atividade[]
+  pagamentos       Pagamento[]
+  comprovantes     Comprovante[]
+  createdAt        DateTime      @default(now())
 }
 
 model Pessoa {
-  id       String  @id @default(uuid())
-  nome     String
+  id                String    @id @default(uuid())
+  nome              String
   // Opcional: tem gente que não usa email
-  email    String?
-  pixTipo  String?
+  email             String?
+  pixTipo           String?
   // Último email de convite enviado (limite de reenvio)
-  conviteEnviadoEm DateTime?
+  conviteEnviadoEm  DateTime?
   // Último lembrete de pagamento por email
   lembreteEnviadoEm DateTime?
-  pixChave String?
+  pixChave          String?
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id])
@@ -83,12 +84,12 @@ model Pessoa {
 }
 
 model Gasto {
-  id            String @id @default(uuid())
+  id            String  @id @default(uuid())
   descricao     String
   // Valores em dinheiro são guardados em centavos (inteiros)
   valorCentavos Int
   // "igual" | "valores" | "porcentagem"
-  tipoDivisao   String @default("igual")
+  tipoDivisao   String  @default("igual")
   // comida, mercado, bebidas... (src/utils/categorias.js); null = sem categoria
   categoria     String?
 
@@ -104,7 +105,7 @@ model Gasto {
 
   divisoes     Divisao[]
   comprovantes Comprovante[]
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime      @default(now())
 
   @@index([criadoPorId])
 }
@@ -187,10 +188,30 @@ model Atividade {
   autorNome String
   // gasto_criado, gasto_editado, gasto_excluido, pagamento_registrado,
   // pagamento_desfeito, pessoa_adicionada, pessoa_removida, pessoa_entrou,
-  // comprovante_anexado, evento_criado, evento_editado
+  // pix_alterado, comprovante, evento_criado, evento_editado
   tipo      String
   texto     String
   createdAt DateTime @default(now())
 
   @@index([eventoId, createdAt, id])
+}
+
+// Aparelho que aceitou notificações (Web Push). Um por navegador; o
+// endpoint é a URL do serviço de push daquele navegador.
+model PushInscricao {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Configurações geradas pelo próprio servidor (ex.: chaves VAPID do push)
+model Configuracao {
+  chave String @id
+  valor String
 }

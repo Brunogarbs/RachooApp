@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { contasDoEvento, notificar } from "./push.service.js";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const reais = centavos => moeda.format(centavos / 100).replace(/\u00a0/g, " ");
@@ -12,14 +13,30 @@ async function nomeNoEvento(eventoId, userId) {
 }
 
 // Grava uma linha no histórico. Nunca derruba a ação principal: se falhar,
-// só registra no log.
-export async function registrar({ eventoId, userId, tipo, texto }) {
+// só registra no log. avisar: contas que recebem notificação push ("evento"
+// = todas as contas do evento menos quem fez).
+export async function registrar({ eventoId, userId, tipo, texto, avisar, url, tag }) {
+  let autorNome = "Alguém";
   try {
-    await prisma.atividade.create({
-      data: { eventoId, autorId: userId, autorNome: await nomeNoEvento(eventoId, userId), tipo, texto }
-    });
+    autorNome = await nomeNoEvento(eventoId, userId);
+    await prisma.atividade.create({ data: { eventoId, autorId: userId, autorNome, tipo, texto } });
   } catch (err) {
     console.error(`Histórico não registrado (${tipo}): ${err.message}`);
+  }
+  if (avisar) {
+    // Sem await: a resposta não espera o envio das notificações
+    void avisarContas({ eventoId, userId, avisar, corpo: `${autorNome} ${texto}`, url, tag });
+  }
+}
+
+async function avisarContas({ eventoId, userId, avisar, corpo, url, tag }) {
+  try {
+    const ids = avisar === "evento" ? await contasDoEvento(eventoId, userId) : avisar.filter(id => id && id !== userId);
+    if (!ids.length) return;
+    const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { nome: true } });
+    await notificar(ids, { titulo: evento?.nome ?? "rachoo", corpo, url: url ?? `/eventos/${eventoId}`, tag });
+  } catch (err) {
+    console.error(`Push não enviado: ${err.message}`);
   }
 }
 

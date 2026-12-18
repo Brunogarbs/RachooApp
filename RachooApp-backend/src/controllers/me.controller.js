@@ -78,7 +78,11 @@ export async function trocarSenha(req, res) {
 
 // Sair de todos os aparelhos (inclusive este): invalida todos os tokens
 export async function sairDeTodos(req, res) {
-  await prisma.user.update({ where: { id: req.userId }, data: { tokenVersao: { increment: 1 } } });
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: req.userId }, data: { tokenVersao: { increment: 1 } } }),
+    // Aparelhos deslogados param de receber notificações
+    prisma.pushInscricao.deleteMany({ where: { userId: req.userId } })
+  ]);
   return res.status(204).send();
 }
 

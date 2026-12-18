@@ -11,6 +11,7 @@ import Folha from "../components/Folha";
 import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
 import BotaoGoogle from "../components/BotaoGoogle";
+import AppNotificacoes from "../components/AppNotificacoes";
 
 export default function Conta() {
   const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, esqueciSenha, logout } = useContext(AuthContext);
@@ -161,6 +162,9 @@ export default function Conta() {
           </button>
         </form>
         )}
+
+        <h2 className="secao-titulo">App e notificações</h2>
+        <AppNotificacoes />
 
         <h2 className="secao-titulo">Aparência</h2>
         <div className="cartao cartao-form">
