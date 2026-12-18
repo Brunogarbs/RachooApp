@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { AuthContext } from "../contexts/AuthContext";
 import { useAviso } from "../components/Aviso";
@@ -32,6 +32,7 @@ export default function Conta() {
   const [acesso, setAcesso] = useState(null);
   const [credencialGoogle, setCredencialGoogle] = useState(null);
   const [linkSenhaEnviado, setLinkSenhaEnviado] = useState(false);
+  const [baixando, setBaixando] = useState(false);
   const semSenha = acesso?.temSenha === false;
 
   useEffect(() => {
@@ -96,6 +97,26 @@ export default function Conta() {
   }
 
   // Perdeu o celular ou entrou num computador dos outros
+  async function baixarDados() {
+    setBaixando(true);
+    try {
+      const { data } = await api.get("/me/dados", { responseType: "blob" });
+      const url = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `rachoo-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      avisar("Arquivo com seus dados baixado");
+    } catch (err) {
+      avisar(mensagemErro(err, "Não foi possível baixar seus dados"), "erro");
+    } finally {
+      setBaixando(false);
+    }
+  }
+
   async function sairDeTodos() {
     try {
       await api.post("/me/sair-de-todos");
@@ -170,6 +191,33 @@ export default function Conta() {
         <div className="cartao cartao-form">
           <SeletorTema />
         </div>
+
+        <h2 className="secao-titulo">Privacidade</h2>
+        <ul className="cartao lista-agrupada">
+          <li className="linha">
+            <button type="button" className="linha-botao" onClick={baixarDados} disabled={baixando}>
+            <span className="atalho-icone"><Icone nome="baixar" /></span>
+            <span className="item-corpo">
+              <span className="item-titulo">{baixando ? "Preparando…" : "Baixar meus dados"}</span>
+              <span className="suave pequeno linha-sub">Arquivo com tudo o que o rachoo guarda da sua conta</span>
+            </span>
+            </button>
+          </li>
+          <li className="linha">
+            <Link to="/privacidade" className="linha-botao">
+            <span className="atalho-icone"><Icone nome="cadeado" /></span>
+            <span className="item-corpo item-titulo">Política de privacidade</span>
+            <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+            </Link>
+          </li>
+          <li className="linha">
+            <Link to="/termos" className="linha-botao">
+            <span className="atalho-icone"><Icone nome="documento" /></span>
+            <span className="item-corpo item-titulo">Termos de uso</span>
+            <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+            </Link>
+          </li>
+        </ul>
 
         <button type="button" className="btn btn-largo btn-cinza perigo-texto" style={{ marginTop: 28 }} onClick={sair}>
           <Icone nome="sair" tamanho={18} />

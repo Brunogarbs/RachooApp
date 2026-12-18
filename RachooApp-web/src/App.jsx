@@ -11,6 +11,7 @@ import EventoDashboard from "./pages/EventoDashboard";
 import Conta from "./pages/Conta";
 import MeusDados from "./pages/MeusDados";
 import ComoFunciona from "./pages/ComoFunciona";
+import { Privacidade, Termos } from "./pages/Legal";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Acordando from "./components/Acordando";
 import TemaFlutuante from "./components/TemaFlutuante";
@@ -33,6 +34,8 @@ export default function App() {
             <Route path="/eventos/:id/meus-dados" element={<ProtectedRoute><MeusDados /></ProtectedRoute>} />
             <Route path="/conta" element={<ProtectedRoute><Conta /></ProtectedRoute>} />
             <Route path="/como-funciona" element={<ProtectedRoute><ComoFunciona /></ProtectedRoute>} />
+            <Route path="/termos" element={<Termos />} />
+            <Route path="/privacidade" element={<Privacidade />} />
             <Route path="*" element={<Navigate to="/eventos" replace />} />
           </Routes>
         </BrowserRouter>

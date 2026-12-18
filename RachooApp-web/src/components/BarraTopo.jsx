@@ -41,9 +41,11 @@ export default function BarraTopo({ voltar, rotuloVoltar = "Eventos", children }
             >
               <Icone nome={tema === "escuro" ? "sol" : "lua"} />
             </button>
-            <button type="button" className="botao-avatar" onClick={() => setMenuAberto(true)} aria-label="Abrir menu da conta">
-              <Avatar nome={user?.nome} tamanho="pequeno" />
-            </button>
+            {user && (
+              <button type="button" className="botao-avatar" onClick={() => setMenuAberto(true)} aria-label="Abrir menu da conta">
+                <Avatar nome={user.nome} tamanho="pequeno" />
+              </button>
+            )}
           </div>
         </div>
       </header>

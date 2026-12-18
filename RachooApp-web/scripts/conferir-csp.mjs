@@ -29,6 +29,15 @@ if (api.startsWith("https://")) {
   }
 }
 
+// Relatório de erros: o host do DSN precisa casar com algum *.ingest... liberado
+const dsn = (process.env.SENTRY_DSN_WEB || "").trim();
+if (dsn) {
+  const host = new URL(dsn).host;
+  const connect = (csp.split(";").find(d => d.trim().startsWith("connect-src")) || "").split(/\s+/);
+  const liberado = connect.some(f => f === `https://${host}` || (f.startsWith("https://*.") && host.endsWith(f.slice("https://*".length))));
+  if (!liberado) problemas.push(`o Sentry (${host}) não está em connect-src do vercel.json`);
+}
+
 if (problemas.length) {
   for (const p of problemas) console.error(`❌ CSP: ${p}`);
   process.exit(1);

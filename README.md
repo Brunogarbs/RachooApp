@@ -144,6 +144,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/pessoas/:id/lembrete` | Lembrete de pagamento por email (organizador ou quem tem a receber; 1 por hora) |
 | GET/PUT/DELETE | `/eventos/:id/foto` | Foto do evento (PUT com a imagem no corpo, até 1 MB; só o organizador muda) |
 | GET | `/eventos/:id/historico?antes=` | Histórico do evento (quem lançou, editou ou excluiu gastos, pagamentos, pessoas, troca de PIX), 30 por página do mais novo ao mais antigo; `antes` = id do último item. Qualquer pessoa do evento vê |
+| GET | `/me/dados` | Baixar meus dados (LGPD): JSON com conta, eventos, gastos, pagamentos e ações. Sem hash de senha, tokens nem arquivos de comprovante |
 | GET | `/push/chave` | Chave pública VAPID para o navegador se inscrever no push |
 | POST/DELETE | `/push/inscrever` | Liga (corpo: o `PushSubscription` do navegador) ou desliga (`{ endpoint }`) as notificações deste aparelho. Só aceita serviços de push conhecidos (Google, Mozilla, Apple, Microsoft) |
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
@@ -162,6 +163,11 @@ Sem `GOOGLE_CLIENT_ID`, o botão não aparece e `/auth/google` responde `503`. Q
 O site pode ser instalado na tela inicial (manifest + `sw.js`). No iPhone, só recebe notificações quem adicionou à Tela de Início (Safari > Compartilhar > Adicionar à Tela de Início). As notificações saem quando alguém lança um gasto (para os outros do evento), registra um pagamento (para a outra ponta), manda lembrete, ou troca a chave PIX de outra pessoa (para a dona da chave).
 
 As chaves VAPID são geradas pela própria API no primeiro uso e guardadas no banco (tabela `Configuracao`); não precisa configurar nada. Para usar chaves próprias, defina `VAPID_PUBLICA` e `VAPID_PRIVADA`. `PUSH_HOSTS_EXTRA` (ex.: `localhost:9443`) libera outro serviço de push, só para testes.
+
+### Privacidade e relatório de erros
+
+- Páginas públicas `/termos` e `/privacidade`. Defina `CONTATO_EMAIL` na Vercel para o email de contato aparecer nelas (canal para pedidos da LGPD).
+- Relatório de erros com Sentry, opcional: `SENTRY_DSN` no Render (API) e `SENTRY_DSN_WEB` na Vercel (site). Sem eles, nada é enviado. Os relatórios não levam cabeçalhos, corpo das requisições, query (links de senha têm token), email nem logs do console.
 
 ### Segurança
 
