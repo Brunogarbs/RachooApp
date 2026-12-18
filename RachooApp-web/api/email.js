@@ -63,7 +63,7 @@ export default async function handler(req, res) {
 
   try {
     await correio.sendMail({
-      from: { name: "rachoo", address: process.env.EMAIL_REMETENTE || usuario },
+      from: { name: "Rachoo App", address: process.env.EMAIL_REMETENTE || usuario },
       to: mensagem.para,
       subject: mensagem.assunto,
       text: mensagem.texto,

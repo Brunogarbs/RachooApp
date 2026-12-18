@@ -4,6 +4,7 @@ import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
 import { CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
+import Marca from "../components/Marca";
 
 // Aberta pelo link do email "Esqueci minha senha". Salva e já entra.
 export default function RedefinirSenha() {
@@ -44,7 +45,7 @@ export default function RedefinirSenha() {
   if (linkInvalido) {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Link inválido</h1>
         <p className="entrada-texto">
           {erro || "Este link está incompleto."} Os links valem por 1 hora e só funcionam uma vez.
@@ -56,7 +57,7 @@ export default function RedefinirSenha() {
 
   return (
     <main className="pagina entrada">
-      <span className="marca">rachoo</span>
+      <Marca grande />
       <h1 className="entrada-lema">Nova senha</h1>
       <form onSubmit={handleSubmit}>
         <CamposSenhaNova senha={senha} onSenha={setSenha} repetir={repetir} onRepetir={setRepetir} rotulo="Nova senha" autoFocus />

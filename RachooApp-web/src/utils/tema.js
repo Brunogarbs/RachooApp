@@ -20,7 +20,7 @@ function resolver(preferencia) {
 function aplicar() {
   const tema = resolver(lerPreferencia());
   document.documentElement.dataset.tema = tema;
-  const cor = tema === "escuro" ? "#000000" : "#f2f2f7";
+  const cor = tema === "escuro" ? "#0f172a" : "#f2f2f7";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", cor);
   ouvintes.forEach(fn => fn());
 }

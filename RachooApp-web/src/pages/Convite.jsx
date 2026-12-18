@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
+import Marca from "../components/Marca";
 
 // Aberta pelo link de convite (/convite/<codigo>). Sem login: mostra o
 // evento e leva para entrar ou criar conta, voltando para cá depois.
@@ -54,10 +55,10 @@ export default function Convite() {
   if (erro && !convite) {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Convite inválido</h1>
         <p className="entrada-texto">{erro}</p>
-        <Link to="/eventos" className="btn btn-largo">Ir para o rachoo</Link>
+        <Link to="/eventos" className="btn btn-largo">Ir para o Rachoo App</Link>
       </main>
     );
   }
@@ -68,7 +69,7 @@ export default function Convite() {
 
   return (
     <main className="pagina entrada">
-      <span className="marca">rachoo</span>
+      <Marca grande />
       <div className="convite-cartao">
         {convite.icone && <span className="convite-icone" aria-hidden="true">{convite.icone}</span>}
         <p className="suave">{convite.organizador} chamou você para dividir as contas de</p>

@@ -34,7 +34,7 @@ async function avisarContas({ eventoId, userId, avisar, corpo, url, tag }) {
     const ids = avisar === "evento" ? await contasDoEvento(eventoId, userId) : avisar.filter(id => id && id !== userId);
     if (!ids.length) return;
     const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { nome: true } });
-    await notificar(ids, { titulo: evento?.nome ?? "rachoo", corpo, url: url ?? `/eventos/${eventoId}`, tag });
+    await notificar(ids, { titulo: evento?.nome ?? "Rachoo App", corpo, url: url ?? `/eventos/${eventoId}`, tag });
   } catch (err) {
     console.error(`Push não enviado: ${err.message}`);
   }

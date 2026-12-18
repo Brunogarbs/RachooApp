@@ -133,7 +133,7 @@ export async function excluirConta(req, res) {
 export async function baixarMeusDados(req, res) {
   const dados = await exportarDados(req.userId);
   const dia = new Date().toISOString().slice(0, 10);
-  res.set("Content-Disposition", `attachment; filename="rachoo-meus-dados-${dia}.json"`);
+  res.set("Content-Disposition", `attachment; filename="rachooapp-meus-dados-${dia}.json"`);
   res.set("Cache-Control", "no-store");
   return res.type("application/json").send(JSON.stringify(dados, null, 2));
 }

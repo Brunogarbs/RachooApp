@@ -87,6 +87,13 @@ const CAMINHOS = {
   ),
   baixar: <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" />,
   compartilhar: <path d="M12 15V3.5M8 7l4-3.5L16 7M8.5 10H6a1 1 0 00-1 1v8.5a1 1 0 001 1h12a1 1 0 001-1V11a1 1 0 00-1-1h-2.5" />,
+  instagram: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17" cy="7" r="0.6" fill="currentColor" />
+    </>
+  ),
   sino: <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2H4.5zM10 20.5a2 2 0 004 0" />,
   info: (
     <>

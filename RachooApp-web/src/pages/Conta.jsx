@@ -105,7 +105,7 @@ export default function Conta() {
       const url = URL.createObjectURL(data);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `rachoo-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `rachooapp-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -202,7 +202,7 @@ export default function Conta() {
               <span className="atalho-icone"><Icone nome="baixar" /></span>
               <span className="item-corpo">
                 <span className="item-titulo">{baixando ? "Preparando…" : "Baixar meus dados"}</span>
-                <span className="suave pequeno linha-sub">Arquivo com os dados da sua conta no rachoo</span>
+                <span className="suave pequeno linha-sub">Arquivo com os dados da sua conta no Rachoo App</span>
               </span>
             </button>
           </li>

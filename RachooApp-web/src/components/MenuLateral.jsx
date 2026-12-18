@@ -106,6 +106,11 @@ export default function MenuLateral({ onClose }) {
           <Icone nome="sair" />
           Sair
         </button>
+
+        <a className="menu-rodape" href="https://instagram.com/rachooapp" target="_blank" rel="noopener noreferrer">
+          <Icone nome="instagram" tamanho={18} />
+          Siga @rachooapp no Instagram
+        </a>
       </nav>
     </div>
   );

@@ -60,8 +60,8 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
   async function compartilhar() {
     try {
       await navigator.share({
-        title: `rachoo: ${nomeEvento}`,
-        text: `Entra no "${nomeEvento}" no rachoo para a gente dividir as contas:`,
+        title: `Rachoo App: ${nomeEvento}`,
+        text: `Entra no "${nomeEvento}" no Rachoo App para a gente dividir as contas:`,
         url: link
       });
     } catch {
@@ -86,7 +86,7 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
   return (
     <Folha titulo="Convidar pessoas" onClose={onClose}>
       <p className="suave" style={{ marginBottom: 12 }}>
-        Mande o link no grupo. Quem abrir entra com a conta do rachoo (ou cria uma)
+        Mande o link no grupo. Quem abrir entra com a conta do Rachoo App (ou cria uma)
         e escolhe quem é no evento.
       </p>
 

@@ -8,6 +8,7 @@ import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
 import BotaoGoogle from "../components/BotaoGoogle";
 import { googleDisponivel } from "../utils/google";
+import Marca from "../components/Marca";
 
 export default function Login() {
   const { login, entrarComGoogle, register, esqueciSenha } = useContext(AuthContext);
@@ -95,7 +96,7 @@ export default function Login() {
   if (modo === "confira") {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Confira seu email</h1>
         {cadastrado?.emailEnviado === false ? (
           <p className="entrada-texto">
@@ -126,7 +127,7 @@ export default function Login() {
   if (modo === "esqueci-enviado") {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Confira seu email</h1>
         <p className="entrada-texto">
           Se houver uma conta com <strong>{email}</strong>, enviamos um link para criar uma nova senha.
@@ -142,7 +143,7 @@ export default function Login() {
   if (modo === "esqueci") {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Esqueci minha senha</h1>
         <p className="entrada-texto">Digite o email da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
         <form onSubmit={handleSubmit}>
@@ -175,10 +176,7 @@ export default function Login() {
 
   return (
     <main className="pagina entrada">
-      <div className="entrada-marca">
-        <span className="marca">rachoo</span>
-        <span className="moeda moeda-lancada" aria-hidden="true">R$</span>
-      </div>
+      <Marca grande />
       <p className="entrada-lema">
         {convite ? "Entre para participar do evento." : "Racha a conta. Acerta no PIX."}
       </p>

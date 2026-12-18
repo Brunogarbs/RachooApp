@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
 import { CampoSenha } from "../components/CampoSenha";
+import Marca from "../components/Marca";
 
 // Aberta pelo link do email. Pede a senha para só quem criou a conta
 // poder ativá-la; com ela, já entra.
@@ -39,7 +40,7 @@ export default function ConfirmarEmail() {
   if (linkInvalido) {
     return (
       <main className="pagina entrada">
-        <span className="marca">rachoo</span>
+        <Marca grande />
         <h1 className="entrada-lema">Link inválido</h1>
         <p className="entrada-texto">
           {erro || "Este link de confirmação está incompleto. Entre com seu email e senha para pedir outro."}
@@ -51,7 +52,7 @@ export default function ConfirmarEmail() {
 
   return (
     <main className="pagina entrada">
-      <span className="marca">rachoo</span>
+      <Marca grande />
       <h1 className="entrada-lema">Confirmar email</h1>
       <p className="entrada-texto">Para ativar sua conta, digite a senha que você criou no cadastro.</p>
 

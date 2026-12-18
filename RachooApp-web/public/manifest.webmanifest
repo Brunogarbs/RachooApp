@@ -1,13 +1,13 @@
 {
-  "name": "rachoo",
-  "short_name": "rachoo",
+  "name": "Rachoo App",
+  "short_name": "Rachoo App",
   "description": "Divida as contas do grupo e acerte pelo PIX.",
   "lang": "pt-BR",
   "id": "/",
   "start_url": "/eventos",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f2f2f7",
+  "background_color": "#2340d8",
   "theme_color": "#2340d8",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

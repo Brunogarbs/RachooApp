@@ -45,8 +45,8 @@ function BuscaPorEmail({ pessoa, onChange }) {
     <div className={`busca-email ${resultado.cadastrado ? "tem-conta" : ""}`}>
       <p className="pequeno">
         {resultado.cadastrado
-          ? <><strong>{resultado.nome}</strong> já usa o rachoo e vai ver o evento.</>
-          : "Ainda não tem conta no rachoo."}
+          ? <><strong>{resultado.nome}</strong> já usa o Rachoo App e vai ver o evento.</>
+          : "Ainda não tem conta no Rachoo App."}
         {resultado.cadastrado && !pessoa.nome && (
           <>
             {" "}
