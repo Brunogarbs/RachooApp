@@ -29,10 +29,11 @@ function nomeDoArquivo(cabecalho, tipo) {
 
 const pessoaDoUsuario = acesso => acesso.minhaPessoaId;
 
-// Quem pode anexar/apagar: dono do evento; no gasto, quem pagou; no
-// pagamento, quem pagou ou quem recebeu.
-function podeMexer(acesso, alvo) {
+// Quem pode anexar/apagar: dono do evento; no gasto, quem pagou ou quem
+// lançou; no pagamento, quem pagou ou quem recebeu.
+function podeMexer(acesso, alvo, userId) {
   if (acesso.papel === "dono") return true;
+  if (alvo.gasto?.criadoPorId && alvo.gasto.criadoPorId === userId) return true;
   const eu = pessoaDoUsuario(acesso);
   if (!eu) return false;
   if (alvo.gasto) return alvo.gasto.pagoPorId === eu;
@@ -62,7 +63,7 @@ export async function enviarComprovante(req, res) {
 
   const alvo = await buscarAlvo({ gastoId, pagamentoId });
   const acesso = await buscarAcessoEvento(alvo.eventoId, req.userId);
-  if (!podeMexer(acesso, alvo)) {
+  if (!podeMexer(acesso, alvo, req.userId)) {
     return res.status(403).json({ error: "Você não pode anexar comprovantes aqui" });
   }
 
@@ -123,7 +124,7 @@ export async function verComprovante(req, res) {
 export async function apagarComprovante(req, res) {
   const { comprovante, acesso } = await buscarComAcesso(req.params.id, req.userId);
   const mandou = comprovante.enviadoPorId === req.userId;
-  if (!mandou && !podeMexer(acesso, comprovante)) {
+  if (!mandou && !podeMexer(acesso, comprovante, req.userId)) {
     return res.status(403).json({ error: "Você não pode apagar este comprovante" });
   }
   await prisma.comprovante.delete({ where: { id: comprovante.id } });

@@ -103,7 +103,7 @@ Siga nesta ordem: cada passo usa uma URL do anterior.
 
 Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
-**Permissões:** o dono do evento pode tudo. Uma pessoa adicionada ao evento cujo email tem conta no app vira **participante**: vê o evento em `GET /eventos`, acessa o dashboard e o acerto (somente leitura) e pode registrar ou desfazer pagamentos em que ela paga ou recebe.
+**Permissões:** o dono do evento pode tudo. Uma pessoa adicionada ao evento cujo email tem conta no app vira **participante**: vê o evento em `GET /eventos`, acessa o dashboard e o acerto, **lança gastos** (edita e exclui os que lançou ou pagou) e registra ou desfaz pagamentos em que ela paga ou recebe.
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -132,10 +132,10 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/pessoas/evento/:eventoId` | Pessoas do evento |
 | PUT/DELETE | `/pessoas/:id` | Editar / remover (bloqueado se tiver gastos/pagamentos ou for o criador) |
 | PUT | `/pessoas/:id/pix` | `{ pixTipo, pixChave }` |
-| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, tipoDivisao?, ... }` (veja abaixo) |
+| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, tipoDivisao?, ... }` (veja abaixo). Organizador e participantes; grava `criadoPorId` |
 | GET | `/gastos/evento/:eventoId` | Gastos do evento |
-| PUT | `/gastos/:id` | Editar gasto: mesmo corpo do POST (sem `eventoId`); substitui a divisão inteira |
-| DELETE | `/gastos/:id` | Excluir gasto |
+| PUT | `/gastos/:id` | Editar gasto: mesmo corpo do POST (sem `eventoId`); substitui a divisão inteira. Organizador, quem lançou ou quem pagou |
+| DELETE | `/gastos/:id` | Excluir gasto (organizador, quem lançou ou quem pagou) |
 | GET | `/divisoes/evento/:eventoId` | Transferências pendentes do acerto final (dono e participantes) |
 | GET | `/dashboard/evento/:eventoId` | Resumo, saldos, acerto, pagamentos e gastos (dono e participantes) |
 | POST | `/pagamentos` | Registrar pagamento `{ eventoId, deId, paraId, valor }` (não pode passar do pendente) |

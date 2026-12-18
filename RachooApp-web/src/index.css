@@ -2302,3 +2302,28 @@ textarea:focus {
   color: var(--recebe);
   font-weight: 600;
 }
+
+/* ---------- PIX copia e cola / QR Code ---------- */
+
+.pix-pagar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+
+.pix-qr {
+  align-self: center;
+  width: min(220px, 62vw);
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff; /* QR precisa de fundo claro para a câmera ler, mesmo no tema escuro */
+  box-shadow: var(--sombra-cartao);
+}
+
+.pix-ajuda {
+  margin: 0;
+  text-align: center;
+}

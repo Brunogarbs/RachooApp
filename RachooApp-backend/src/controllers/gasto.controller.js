@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma.js";
-import { buscarEventoDoUsuario } from "../utils/acesso.js";
+import { buscarAcessoEvento, buscarEventoDoUsuario } from "../utils/acesso.js";
 import { montarDivisoes } from "../services/gasto.service.js";
 import { paraCentavos } from "../utils/dinheiro.js";
 import { serializarGasto } from "../utils/serializar.js";
@@ -50,17 +50,35 @@ async function lerGasto(body, eventoId) {
   };
 }
 
-// Criar gasto
+// Quem pode editar/excluir um gasto: o organizador, quem lançou e quem pagou
+export function podeMexerNoGasto(acesso, gasto, userId) {
+  return acesso.papel === "dono" ||
+    gasto.criadoPorId === userId ||
+    Boolean(acesso.minhaPessoaId && gasto.pagoPorId === acesso.minhaPessoaId);
+}
+
+// Gasto do evento + acesso de quem está logado (404 se não participa)
+async function buscarGastoComAcesso(id, userId) {
+  const gasto = await prisma.gasto.findUnique({ where: { id: String(id) } });
+  if (!gasto) throw new HttpError(404, "Gasto não encontrado");
+  const acesso = await buscarAcessoEvento(gasto.eventoId, userId);
+  return { gasto, acesso };
+}
+
+// Criar gasto: o organizador e qualquer participante do evento
 export async function createGasto(req, res) {
   if (!req.body?.eventoId) {
     return res.status(400).json({ error: "Dados obrigatórios ausentes" });
   }
 
-  const evento = await buscarEventoDoUsuario(req.body.eventoId, req.userId);
+  const { evento, papel, minhaPessoaId } = await buscarAcessoEvento(req.body.eventoId, req.userId);
+  if (papel !== "dono" && !minhaPessoaId) {
+    return res.status(403).json({ error: "Você não participa deste evento" });
+  }
   const { dados, divisoes } = await lerGasto(req.body, evento.id);
 
   const gasto = await prisma.gasto.create({
-    data: { ...dados, eventoId: evento.id, divisoes: { create: divisoes } },
+    data: { ...dados, eventoId: evento.id, criadoPorId: req.userId, divisoes: { create: divisoes } },
     include: incluirDetalhes
   });
 
@@ -70,12 +88,9 @@ export async function createGasto(req, res) {
 // Editar gasto: recebe o mesmo corpo da criação e substitui descrição,
 // valor, pagador e toda a divisão (o evento não muda)
 export async function updateGasto(req, res) {
-  const existente = await prisma.gasto.findFirst({
-    where: { id: req.params.id, evento: { userId: req.userId } }
-  });
-
-  if (!existente) {
-    return res.status(404).json({ error: "Gasto não encontrado" });
+  const { gasto: existente, acesso } = await buscarGastoComAcesso(req.params.id, req.userId);
+  if (!podeMexerNoGasto(acesso, existente, req.userId)) {
+    return res.status(403).json({ error: "Só quem organiza, quem lançou ou quem pagou pode editar este gasto" });
   }
 
   const { dados, divisoes } = await lerGasto(req.body, existente.eventoId);
@@ -107,12 +122,9 @@ export async function listGastos(req, res) {
 
 // Excluir gasto (divisões são removidas em cascata)
 export async function deleteGasto(req, res) {
-  const gasto = await prisma.gasto.findFirst({
-    where: { id: req.params.id, evento: { userId: req.userId } }
-  });
-
-  if (!gasto) {
-    return res.status(404).json({ error: "Gasto não encontrado" });
+  const { gasto, acesso } = await buscarGastoComAcesso(req.params.id, req.userId);
+  if (!podeMexerNoGasto(acesso, gasto, req.userId)) {
+    return res.status(403).json({ error: "Só quem organiza, quem lançou ou quem pagou pode excluir este gasto" });
   }
 
   await prisma.gasto.delete({ where: { id: gasto.id } });

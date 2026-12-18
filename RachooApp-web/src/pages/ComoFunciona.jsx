@@ -21,7 +21,7 @@ const PASSOS = [
   {
     icone: "pagamento",
     titulo: "Acerte as contas",
-    texto: "O Rachoo calcula o menor número de PIX para zerar tudo. Copie a chave, pague e marque como pago com o comprovante."
+    texto: "O Rachoo calcula o menor número de PIX para zerar tudo. Pague pelo QR Code ou pelo PIX copia e cola, já com o valor, e marque como pago com o comprovante."
   }
 ];
 
@@ -32,7 +32,7 @@ const PERGUNTAS = [
   },
   {
     p: "Quem pode lançar gastos?",
-    r: "Quem organiza o evento. Os participantes veem tudo, registram os próprios pagamentos e anexam comprovantes."
+    r: "Todo mundo que está no evento. Cada um edita e exclui os gastos que lançou ou que pagou; quem organiza pode mexer em todos."
   },
   {
     p: "Errei um pagamento. E agora?",

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
+import { AuthContext } from "../contexts/AuthContext";
 import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
 import GastoFormModal from "../components/GastoFormModal";
@@ -109,6 +110,7 @@ export default function EventoDashboard() {
   const { id: eventoId } = useParams();
   const navigate = useNavigate();
   const avisar = useAviso();
+  const { user } = useContext(AuthContext);
   const [busca, setBusca] = useSearchParams();
   const aba = ABAS.some(a => a.id === busca.get("aba")) ? busca.get("aba") : "resumo";
 
@@ -235,14 +237,16 @@ export default function EventoDashboard() {
   const ehDono = data.papel === "dono";
   // Dono registra qualquer pagamento; participante só os seus
   const podeMexer = (deId, paraId) => ehDono || (eu && (deId === eu || paraId === eu));
-  const podeAnexarGasto = gasto => ehDono || (eu && gasto.pagoPor.id === eu);
+  // Gasto: o organizador, quem lançou e quem pagou podem editar, excluir e anexar
+  const podeMexerNoGasto = gasto => ehDono || gasto.criadoPorId === user?.id || Boolean(eu && gasto.pagoPor.id === eu);
 
   const acerto = data.acertoFinal || [];
   const devo = acerto.filter(t => t.de.id === eu);
   const recebo = acerto.filter(t => t.para.id === eu);
   const grupos = agruparPorRecebedor(acerto);
   const { totalGasto, totalGastos, totalPessoas } = data.resumo;
-  const mostrarFab = ehDono && (aba === "resumo" || aba === "gastos");
+  // Organizador e participantes lançam gastos
+  const mostrarFab = (ehDono || Boolean(eu)) && (aba === "resumo" || aba === "gastos");
   const pessoaPorId = id => data.pessoas.find(p => p.id === id);
   const minhaPessoa = eu ? pessoaPorId(eu) : null;
   // Lembrete: o organizador, ou quem tem a receber daquela pessoa
@@ -393,8 +397,11 @@ export default function EventoDashboard() {
                         </button>
                       )}
                       {podeMexer(t.de.id, t.para.id) && (
-                        <button className="btn btn-pequeno btn-cinza" onClick={() => setPagando(t)}>
-                          Pago
+                        <button
+                          className={`btn btn-pequeno ${t.de.id === eu ? "" : "btn-cinza"}`}
+                          onClick={() => setPagando(t)}
+                        >
+                          {t.de.id === eu ? "Pagar" : "Pago"}
                         </button>
                       )}
                     </Pontilhado>
@@ -410,7 +417,7 @@ export default function EventoDashboard() {
           <div id="aba-gastos" role="tabpanel" className="aba-conteudo">
             {data.gastos.length === 0 ? (
               <p className="cartao vazio">
-                {ehDono
+                {ehDono || eu
                   ? "Nenhum gasto ainda. Toque em Gasto para lançar o primeiro."
                   : "Nenhum gasto lançado ainda."}
               </p>
@@ -446,10 +453,10 @@ export default function EventoDashboard() {
                     <Comprovantes
                       comprovantes={gasto.comprovantes}
                       alvo={{ gastoId: gasto.id }}
-                      podeEditar={podeAnexarGasto(gasto)}
+                      podeEditar={podeMexerNoGasto(gasto)}
                       onMudou={recarregar}
                     />
-                    {ehDono && (
+                    {podeMexerNoGasto(gasto) && (
                       <div className="acoes">
                         <button className="btn btn-pequeno btn-cinza" onClick={() => setFormGasto({ gasto })}>
                           <Icone nome="editar" tamanho={16} />
@@ -643,6 +650,7 @@ export default function EventoDashboard() {
           pessoas={data.pessoas}
           eventoId={eventoId}
           gasto={formGasto.gasto}
+          euId={eu}
           onClose={() => setFormGasto(null)}
           onSaved={() => {
             setFormGasto(null);
@@ -673,6 +681,7 @@ export default function EventoDashboard() {
       {pagando && (
         <PagarFolha
           eventoId={eventoId}
+          nomeEvento={data.evento.nome}
           transferencia={pagando}
           nome={nome}
           onClose={() => setPagando(null)}
