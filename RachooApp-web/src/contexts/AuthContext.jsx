@@ -51,6 +51,12 @@ export function AuthProvider({ children }) {
     await api.post("/auth/reenviar-confirmacao", { email, convite: convite || undefined });
   }
 
+  // Trocar a senha: os outros aparelhos saem e este recebe um token novo
+  async function trocarSenha(senhaAtual, novaSenha) {
+    const { data } = await api.put("/me/senha", { senhaAtual, novaSenha });
+    salvarSessao(data);
+  }
+
   // Depois de editar a conta (nome)
   function atualizarUsuario(dados) {
     const novo = { ...user, ...dados };
@@ -65,7 +71,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, atualizarUsuario, logout }}>
+    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, trocarSenha, atualizarUsuario, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
+import { assinarToken } from "../middlewares/auth.middleware.js";
 import { emailDeConfirmacao, emailDeRedefinicao, enviarEmail, urlDoApp } from "../lib/email.js";
 import { codigoConviteValido, gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
 import { emailValido, filtroEmail, normalizarEmail, texto, erroSenha } from "../utils/http.js";
@@ -10,13 +10,13 @@ const MINUTOS_DO_RESET = 60;
 // No máximo um email de confirmação por minuto para cada conta
 const INTERVALO_ENTRE_EMAILS_MS = 60 * 1000;
 
-function gerarToken(user) {
-  return jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "7d" });
-}
+// Hash de uma senha qualquer: o login confere contra ele quando o email não
+// existe, para a resposta demorar o mesmo e não revelar quem tem conta
+const HASH_FALSO = bcrypt.hashSync("senha-que-ninguem-usa-0", 10);
 
-function respostaAuth(user) {
+export function respostaAuth(user) {
   return {
-    token: gerarToken(user),
+    token: assinarToken(user),
     user: { id: user.id, nome: user.nome, email: user.email }
   };
 }
@@ -114,7 +114,8 @@ export async function login(req, res) {
   }
 
   const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
-  if (!user || !(await bcrypt.compare(senha, user.senha))) {
+  const senhaCerta = await bcrypt.compare(senha, user?.senha ?? HASH_FALSO);
+  if (!user || !senhaCerta) {
     return res.status(401).json({ error: "Email ou senha inválidos" });
   }
 
@@ -234,6 +235,8 @@ export async function redefinirSenha(req, res) {
     where: { id: user.id },
     data: {
       senha: await bcrypt.hash(senha, 10),
+      // Quem roubou a senha antiga (ou um token) perde o acesso
+      tokenVersao: { increment: 1 },
       resetSenhaTokenHash: null,
       resetSenhaExpiraEm: null,
       // O link chegou pelo email: ele está confirmado

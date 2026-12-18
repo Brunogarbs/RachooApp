@@ -1,7 +1,6 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
 import { Prisma } from "@prisma/client";
 
 import authRoutes from "./routes/auth.routes.js";
@@ -14,6 +13,7 @@ import meRoutes from "./routes/me.routes.js";
 import pagamentoRoutes from "./routes/pagamento.routes.js";
 import conviteRoutes from "./routes/convite.routes.js";
 import comprovanteRoutes from "./routes/comprovante.routes.js";
+import { limiteAuth, limiteGeral } from "./middlewares/limites.js";
 
 const app = express();
 
@@ -28,14 +28,7 @@ const origens = (process.env.CORS_ORIGIN || "").split(",").map(o => o.trim()).fi
 app.use(cors({ origin: origens.length ? origens : "*" }));
 app.use(express.json({ limit: "100kb" }));
 
-// Freia tentativas de adivinhar senha e criação de contas em massa
-const limiteAuth = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: Number(process.env.AUTH_RATE_LIMIT) || 20,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }
-});
+app.use(limiteGeral);
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 

@@ -121,7 +121,8 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/pessoas/:id/convite` | Reenvia o convite por email (1 por minuto) |
 | GET | `/me` | Usuário logado |
 | PUT | `/me` | Trocar o nome `{ nome }` |
-| PUT | `/me/senha` | Trocar a senha `{ senhaAtual, novaSenha }` |
+| PUT | `/me/senha` | Trocar a senha `{ senhaAtual, novaSenha }` → `{ token, user }`: os outros aparelhos saem, este recebe um token novo |
+| POST | `/me/sair-de-todos` | Invalida todos os tokens da conta (inclusive o atual) |
 | DELETE | `/me` | Excluir a conta `{ senha }`: apaga os eventos que a pessoa organiza; nos outros ela fica sem conta vinculada |
 | GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome, descricao?, icone? }` (quem cria entra como pessoa do evento) |
 | POST | `/eventos/exemplos` | Cria 3 eventos de exemplo (só se o usuário ainda não organiza nenhum evento; senão `409`) |
@@ -144,6 +145,12 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
 | GET | `/comprovantes/:id` | Baixar o arquivo (qualquer pessoa do evento) |
 | DELETE | `/comprovantes/:id` | Apagar comprovante |
+
+### Segurança
+
+- **Sessões:** o token (JWT HS256, 7 dias) leva a versão da sessão da conta. Trocar ou redefinir a senha, "sair de todos os aparelhos" e excluir a conta invalidam os tokens antigos na hora.
+- **Limites de uso** (`429` ao passar): login/cadastro/recuperação 20 a cada 15 min por IP; 600 requisições a cada 5 min por IP no geral; conferir a senha logado (trocar senha, excluir conta) 10 a cada 15 min; busca de conta por email 60 a cada 15 min; emails para outras pessoas (convites e lembretes) 40 por hora por conta. `RATE_LIMIT_FATOR` multiplica todos (use só em testes locais).
+- **Site:** o `vercel.json` manda CSP, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e afins. A CSP libera o script inline do tema pelo hash e a API em `connect-src`; o `npm run build` confere os dois e falha se ficarem desatualizados (por exemplo, ao mudar o endereço da API ou o script do `index.html`).
 
 Valores em dinheiro são guardados no banco em **centavos** (`valorCentavos`, inteiro); a API recebe e devolve `valor` em reais.
 

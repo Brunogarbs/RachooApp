@@ -12,7 +12,7 @@ import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
 
 export default function Conta() {
-  const { user, atualizarUsuario, logout } = useContext(AuthContext);
+  const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const avisar = useAviso();
 
@@ -45,11 +45,11 @@ export default function Conta() {
     e.preventDefault();
     setSalvandoSenha(true);
     try {
-      await api.put("/me/senha", { senhaAtual, novaSenha });
+      await trocarMinhaSenha(senhaAtual, novaSenha);
       setSenhaAtual("");
       setNovaSenha("");
       setRepetirSenha("");
-      avisar("Senha trocada");
+      avisar("Senha trocada. Os outros aparelhos foram desconectados.");
     } catch (err) {
       avisar(mensagemErro(err), "erro");
     } finally {
@@ -73,6 +73,16 @@ export default function Conta() {
   function sair() {
     logout();
     navigate("/login");
+  }
+
+  // Perdeu o celular ou entrou num computador dos outros
+  async function sairDeTodos() {
+    try {
+      await api.post("/me/sair-de-todos");
+    } catch (err) {
+      return avisar(mensagemErro(err), "erro");
+    }
+    sair();
   }
 
   return (
@@ -124,6 +134,10 @@ export default function Conta() {
         <button type="button" className="btn btn-largo btn-cinza perigo-texto" style={{ marginTop: 28 }} onClick={sair}>
           <Icone nome="sair" tamanho={18} />
           Sair da conta
+        </button>
+
+        <button type="button" className="btn-texto excluir-conta" onClick={sairDeTodos}>
+          Sair de todos os aparelhos
         </button>
 
         <button type="button" className="btn-texto perigo excluir-conta" onClick={() => setExcluindo(true)}>
