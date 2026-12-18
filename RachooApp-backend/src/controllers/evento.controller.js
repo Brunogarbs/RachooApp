@@ -2,6 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { buscarEventoDoUsuario } from "../utils/acesso.js";
 import { texto } from "../utils/http.js";
 import { criarExemplos } from "../services/exemplos.service.js";
+import { gerarCodigoConvite } from "../utils/verificacao.js";
 
 // Criar evento
 export async function createEvento(req, res) {
@@ -12,7 +13,7 @@ export async function createEvento(req, res) {
   }
 
   const evento = await prisma.evento.create({
-    data: { nome, userId: req.userId }
+    data: { nome, userId: req.userId, codigoConvite: gerarCodigoConvite() }
   });
 
   return res.status(201).json(evento);
@@ -83,4 +84,16 @@ export async function createExemplos(req, res) {
   const eventos = await criarExemplos(user);
 
   return res.status(201).json(eventos);
+}
+
+// Gera um link de convite novo (o anterior deixa de funcionar)
+export async function novoLinkConvite(req, res) {
+  const evento = await buscarEventoDoUsuario(req.params.id, req.userId);
+
+  const atualizado = await prisma.evento.update({
+    where: { id: evento.id },
+    data: { codigoConvite: gerarCodigoConvite() }
+  });
+
+  return res.json({ codigoConvite: atualizado.codigoConvite });
 }

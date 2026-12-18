@@ -69,17 +69,23 @@ export function primeiroNome(nome) {
   return /^[\p{L}'-]{1,30}$/u.test(primeiro) ? primeiro : null;
 }
 
-export function emailDeConfirmacao({ para, nome, link, horas }) {
+// Nome de evento sem ponto, barra, dois-pontos ou arroba (ou seja, sem
+// endereço): o nome é texto livre e o email vai para outra pessoa.
+export function nomeDeEvento(nome) {
+  const limpo = String(nome || "").trim();
+  return /^[\p{L}\p{N} '’\-!,()#ºª&+]{1,60}$/u.test(limpo) ? limpo : null;
+}
+
+// O visual de todos os emails: um título, um pedido e um botão.
+// Sempre texto puro e HTML (estilo inline e tabelas: é o que Gmail e Outlook respeitam).
+export function montarEmail({ para, nome, assunto, titulo, pedido, botao, link, validade = "", ressalva }) {
   const primeiro = primeiroNome(nome);
   const saudacao = primeiro ? `Olá, ${primeiro}!` : "Olá!";
-  const pedido = "Para ativar sua conta no rachoo, confirme seu email.";
-  const validade = `O link vale por ${horas} horas.`;
-  const ressalva = "Se você não criou esta conta, ignore este email.";
-  const assunto = "Confirme seu email no rachoo";
 
-  const texto = `${saudacao}\n\n${pedido}\n\nConfirmar meu email:\n${link}\n\n${validade}\n\n${ressalva}`;
+  const texto = [`${saudacao}\n\n${pedido}`, `${botao}:\n${link}`, validade, ressalva]
+    .filter(Boolean)
+    .join("\n\n");
 
-  // Estilo inline e tabelas: é o que Gmail e Outlook respeitam
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escaparHtml(assunto)}</title></head>
@@ -88,13 +94,61 @@ export function emailDeConfirmacao({ para, nome, link, horas }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #dfe3dc;border-radius:16px">
 <tr><td style="padding:24px 28px 18px;border-bottom:2px dotted #dfe3dc;font-size:24px;font-weight:bold;color:#2340d8">rachoo</td></tr>
 <tr><td style="padding:24px 28px 28px;font-size:16px;line-height:1.5">
-<h1 style="margin:0 0 12px;font-size:20px">Falta só confirmar seu email</h1>
+<h1 style="margin:0 0 12px;font-size:20px">${escaparHtml(titulo)}</h1>
 <p style="margin:0 0 20px">${escaparHtml(saudacao)} ${escaparHtml(pedido)}</p>
-<a href="${escaparHtml(link)}" style="display:inline-block;background:#2340d8;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:12px">Confirmar meu email</a>
+<a href="${escaparHtml(link)}" style="display:inline-block;background:#2340d8;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:12px">${escaparHtml(botao)}</a>
 <p style="margin:20px 0 0;font-size:13px;color:#5d676b">${escaparHtml(validade)} Se o botão não abrir, copie este endereço no navegador:<br><span style="word-break:break-all">${escaparHtml(link)}</span></p>
 <p style="margin:16px 0 0;font-size:13px;color:#5d676b">${escaparHtml(ressalva)}</p>
 </td></tr></table></td></tr></table>
 </body></html>`;
 
   return { para, assunto, texto, html };
+}
+
+export function emailDeConfirmacao({ para, nome, link, horas }) {
+  return montarEmail({
+    para,
+    nome,
+    assunto: "Confirme seu email no rachoo",
+    titulo: "Falta só confirmar seu email",
+    pedido: "Para ativar sua conta no rachoo, confirme seu email.",
+    botao: "Confirmar meu email",
+    link,
+    validade: `O link vale por ${horas} horas.`,
+    ressalva: "Se você não criou esta conta, ignore este email."
+  });
+}
+
+export function emailDeRedefinicao({ para, nome, link, minutos }) {
+  return montarEmail({
+    para,
+    nome,
+    assunto: "Redefinição de senha do rachoo",
+    titulo: "Vamos criar uma nova senha",
+    pedido: "Recebemos um pedido para trocar a senha da sua conta.",
+    botao: "Criar nova senha",
+    link,
+    validade: `O link vale por ${minutos} minutos.`,
+    ressalva: "Se você não pediu isso, ignore este email: sua senha continua a mesma."
+  });
+}
+
+// Convite para um evento. temConta: a pessoa já usa o rachoo (só precisa
+// abrir o evento) ou ainda precisa criar a conta com este email.
+export function emailDeConvite({ para, nome, quemConvida, evento, link, temConta }) {
+  const quem = primeiroNome(quemConvida) || "Alguém";
+  const onde = nomeDeEvento(evento);
+  const noEvento = onde ? `no evento "${onde}"` : "num evento";
+  return montarEmail({
+    para,
+    nome,
+    assunto: `${quem} chamou você para dividir as contas no rachoo`,
+    titulo: temConta ? "Você entrou num evento" : "Você foi convidado para o rachoo",
+    pedido: temConta
+      ? `${quem} adicionou você ${noEvento}. Veja os gastos e quanto cada um deve.`
+      : `${quem} adicionou você ${noEvento} para dividir as contas. Crie sua conta com este email e o evento já aparece para você.`,
+    botao: temConta ? "Abrir o evento" : "Criar minha conta",
+    link,
+    ressalva: "Se você não conhece quem convidou, ignore este email."
+  });
 }

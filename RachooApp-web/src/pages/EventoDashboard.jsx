@@ -7,6 +7,7 @@ import GastoFormModal from "../components/GastoFormModal";
 import { formatarReais } from "../utils/format";
 import ValorAnimado from "../components/ValorAnimado";
 import Carimbo from "../components/Carimbo";
+import ConvidarFolha from "../components/ConvidarFolha";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -74,6 +75,7 @@ export default function EventoDashboard() {
   // null = fechado; { gasto: null } = novo gasto; { gasto } = editar esse gasto
   const [formGasto, setFormGasto] = useState(null);
   const [editandoEvento, setEditandoEvento] = useState(false);
+  const [convidando, setConvidando] = useState(false);
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
   const fecharComemoracao = useCallback(() => setComemoracao(null), []);
@@ -162,6 +164,15 @@ export default function EventoDashboard() {
         {formatarReais(totalGasto)} em {totalGastos} {totalGastos === 1 ? "gasto" : "gastos"},
         entre {totalPessoas} {totalPessoas === 1 ? "pessoa" : "pessoas"}
       </p>
+      {ehDono && (
+        <button
+          type="button"
+          className="btn btn-secundario btn-pequeno convidar"
+          onClick={() => setConvidando(true)}
+        >
+          Convidar pessoas
+        </button>
+      )}
 
       {/* SUA SITUAÇÃO: o que importa primeiro */}
       {eu && (
@@ -389,6 +400,17 @@ export default function EventoDashboard() {
         onSuccess={recarregar}
         onDelete={() => navigate("/eventos")}
       />
+      {convidando && (
+        <ConvidarFolha
+          eventoId={eventoId}
+          nomeEvento={data.evento.nome}
+          onClose={() => setConvidando(false)}
+          onAdicionarPorEmail={() => {
+            setConvidando(false);
+            setEditandoEvento(true);
+          }}
+        />
+      )}
       {comemoracao && <Carimbo {...comemoracao} onFim={fecharComemoracao} />}
     </main>
   );

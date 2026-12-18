@@ -1,11 +1,12 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
-import { emailDeConfirmacao, enviarEmail, urlDoApp } from "../lib/email.js";
-import { gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
+import { emailDeConfirmacao, emailDeRedefinicao, enviarEmail, urlDoApp } from "../lib/email.js";
+import { codigoConviteValido, gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
 import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
 
 const HORAS_DO_LINK = 24;
+const MINUTOS_DO_RESET = 60;
 // No máximo um email de confirmação por minuto para cada conta
 const INTERVALO_ENTRE_EMAILS_MS = 60 * 1000;
 
@@ -31,14 +32,15 @@ async function vincularPessoas(user) {
   });
 }
 
-function enviouHaPouco(user) {
-  return Boolean(user.verificacaoEnviadaEm) &&
-    Date.now() - user.verificacaoEnviadaEm.getTime() < INTERVALO_ENTRE_EMAILS_MS;
+function enviouHaPouco(user, campo = "verificacaoEnviadaEm") {
+  return Boolean(user[campo]) && Date.now() - user[campo].getTime() < INTERVALO_ENTRE_EMAILS_MS;
 }
 
 // Gera um link novo (o anterior deixa de valer) e manda o email.
 // Devolve false se o envio falhar: a conta existe e dá para pedir outro.
-async function enviarConfirmacao(user) {
+// convite: código do link de convite que trouxe a pessoa; depois de
+// confirmar, o site a leva de volta para ele.
+async function enviarConfirmacao(user, convite) {
   const { token, hash } = gerarTokenDeVerificacao();
   const agora = new Date();
 
@@ -51,7 +53,8 @@ async function enviarConfirmacao(user) {
     }
   });
 
-  const link = `${urlDoApp()}/confirmar-email?token=${token}`;
+  let link = `${urlDoApp()}/confirmar-email?token=${token}`;
+  if (codigoConviteValido(convite)) link += `&convite=${convite}`;
   try {
     await enviarEmail(emailDeConfirmacao({ para: user.email, nome: user.nome, link, horas: HORAS_DO_LINK }));
     return true;
@@ -97,7 +100,7 @@ export async function register(req, res) {
   }
 
   // Refazer o cadastro não pode virar jeito de lotar a caixa de alguém
-  const emailEnviado = enviouHaPouco(user) ? true : await enviarConfirmacao(user);
+  const emailEnviado = enviouHaPouco(user) ? true : await enviarConfirmacao(user, req.body?.convite);
 
   return res.status(201).json({ email: user.email, emailEnviado });
 }
@@ -171,9 +174,76 @@ export async function reenviarConfirmacao(req, res) {
   if (emailValido(email)) {
     const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
     if (user && !user.emailVerificadoEm && !enviouHaPouco(user)) {
-      await enviarConfirmacao(user);
+      await enviarConfirmacao(user, req.body?.convite);
     }
   }
 
   return res.status(202).json({ ok: true });
+}
+
+// Sempre 202, exista ou não a conta. Vale também para conta sem email
+// confirmado: o link chega no email, então confirma ele junto.
+export async function esqueciSenha(req, res) {
+  const email = normalizarEmail(req.body?.email);
+
+  if (emailValido(email)) {
+    const user = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
+    if (user && !enviouHaPouco(user, "resetSenhaEnviadoEm")) {
+      const { token, hash } = gerarTokenDeVerificacao();
+      const agora = new Date();
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          resetSenhaTokenHash: hash,
+          resetSenhaExpiraEm: new Date(agora.getTime() + MINUTOS_DO_RESET * 60 * 1000),
+          resetSenhaEnviadoEm: agora
+        }
+      });
+      const link = `${urlDoApp()}/redefinir-senha?token=${token}`;
+      try {
+        await enviarEmail(emailDeRedefinicao({ para: user.email, nome: user.nome, link, minutos: MINUTOS_DO_RESET }));
+      } catch (err) {
+        console.error(`Email de redefinição de senha não enviado: ${err.message}`);
+      }
+    }
+  }
+
+  return res.status(202).json({ ok: true });
+}
+
+export async function redefinirSenha(req, res) {
+  const token = texto(req.body?.token);
+  const senha = req.body?.senha;
+
+  if (!token || typeof senha !== "string") {
+    return res.status(400).json({ error: "Token e nova senha são obrigatórios" });
+  }
+  if (senha.length < 6) {
+    return res.status(400).json({ error: "A senha deve ter pelo menos 6 caracteres" });
+  }
+
+  const user = await prisma.user.findUnique({ where: { resetSenhaTokenHash: hashDoToken(token) } });
+  if (!user || !user.resetSenhaExpiraEm || user.resetSenhaExpiraEm < new Date()) {
+    return res.status(400).json({
+      error: "Link inválido ou expirado. Peça outro em \"Esqueci minha senha\".",
+      codigo: "token_invalido"
+    });
+  }
+
+  const atualizado = await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      senha: await bcrypt.hash(senha, 10),
+      resetSenhaTokenHash: null,
+      resetSenhaExpiraEm: null,
+      // O link chegou pelo email: ele está confirmado
+      emailVerificadoEm: user.emailVerificadoEm ?? new Date(),
+      verificacaoTokenHash: null,
+      verificacaoExpiraEm: null
+    }
+  });
+
+  await vincularPessoas(atualizado);
+
+  return res.json(respostaAuth(atualizado));
 }

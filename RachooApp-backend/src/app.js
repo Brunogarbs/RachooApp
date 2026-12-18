@@ -12,6 +12,7 @@ import divisaoRoutes from "./routes/divisao.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import meRoutes from "./routes/me.routes.js";
 import pagamentoRoutes from "./routes/pagamento.routes.js";
+import conviteRoutes from "./routes/convite.routes.js";
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use("/divisoes", divisaoRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/me", meRoutes);
 app.use("/pagamentos", pagamentoRoutes);
+app.use("/convites", conviteRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Rota não encontrada" });

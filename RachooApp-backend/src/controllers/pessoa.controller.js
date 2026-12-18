@@ -2,6 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { buscarEventoDoUsuario, buscarPessoaDoUsuario } from "../utils/acesso.js";
 import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
 import { normalizarChavePix } from "../utils/pix.js";
+import { buscarUsuarioConfirmado, conviteEnviadoHaPouco, enviarConvite } from "../services/convite.service.js";
 
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
 function lerPix(body) {
@@ -19,6 +20,13 @@ function lerPix(body) {
   return erro ? { erro } : { pixTipo, pixChave: chave };
 }
 
+// Email é opcional: "" ou ausente vira null. Retorna { erro } ou { email }
+function lerEmail(valor) {
+  const email = normalizarEmail(valor);
+  if (!email) return { email: null };
+  return emailValido(email) ? { email } : { erro: "Email inválido" };
+}
+
 async function emailJaUsadoNoEvento(eventoId, email, ignorarId) {
   const existente = await prisma.pessoa.findFirst({
     where: {
@@ -30,17 +38,17 @@ async function emailJaUsadoNoEvento(eventoId, email, ignorarId) {
   return Boolean(existente);
 }
 
-// Criar pessoa
+// Criar pessoa. Email opcional; com email, manda convite (enviarConvite: false desliga)
 export async function createPessoa(req, res) {
   const nome = texto(req.body?.nome);
-  const email = normalizarEmail(req.body?.email);
   const { eventoId } = req.body ?? {};
 
-  if (!nome || !email || !eventoId) {
-    return res.status(400).json({ error: "Nome, email e evento são obrigatórios" });
+  if (!nome || !eventoId) {
+    return res.status(400).json({ error: "Nome e evento são obrigatórios" });
   }
-  if (!emailValido(email)) {
-    return res.status(400).json({ error: "Email inválido" });
+  const { email, erro } = lerEmail(req.body?.email);
+  if (erro) {
+    return res.status(400).json({ error: erro });
   }
 
   const pix = lerPix(req.body);
@@ -50,12 +58,12 @@ export async function createPessoa(req, res) {
 
   const evento = await buscarEventoDoUsuario(eventoId, req.userId);
 
-  if (await emailJaUsadoNoEvento(evento.id, email)) {
+  if (email && await emailJaUsadoNoEvento(evento.id, email)) {
     return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
   }
 
   // Se já existir um usuário confirmado com esse email, a pessoa fica vinculada a ele
-  const user = await prisma.user.findFirst({ where: { email: filtroEmail(email), emailVerificadoEm: { not: null } } });
+  const user = email ? await buscarUsuarioConfirmado(email) : null;
 
   const pessoa = await prisma.pessoa.create({
     data: {
@@ -68,7 +76,40 @@ export async function createPessoa(req, res) {
     }
   });
 
-  return res.status(201).json(pessoa);
+  // Ninguém se convida: o organizador entra como pessoa do próprio evento
+  let conviteEnviado = null;
+  if (email && user?.id !== req.userId && req.body?.enviarConvite !== false) {
+    const quemConvida = await prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true } });
+    conviteEnviado = await enviarConvite({ pessoa, evento, quemConvida });
+  }
+
+  return res.status(201).json({ ...pessoa, conviteEnviado });
+}
+
+// Reenviar o convite por email (só o organizador)
+export async function reenviarConvite(req, res) {
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
+
+  if (!pessoa.email) {
+    return res.status(400).json({ error: "Esta pessoa não tem email" });
+  }
+  if (pessoa.userId === req.userId) {
+    return res.status(400).json({ error: "Você não precisa se convidar" });
+  }
+  if (conviteEnviadoHaPouco(pessoa)) {
+    return res.status(429).json({ error: "Convite enviado há pouco. Aguarde um minuto para reenviar." });
+  }
+
+  const [evento, quemConvida] = await Promise.all([
+    prisma.evento.findUnique({ where: { id: pessoa.eventoId } }),
+    prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true } })
+  ]);
+  const conviteEnviado = await enviarConvite({ pessoa, evento, quemConvida });
+  if (!conviteEnviado) {
+    return res.status(502).json({ error: "Não foi possível enviar o email agora. Tente de novo daqui a pouco." });
+  }
+
+  return res.json({ conviteEnviado });
 }
 
 // Listar pessoas do evento
@@ -128,13 +169,12 @@ export async function updatePessoa(req, res) {
   }
 
   if (req.body?.email !== undefined) {
-    const email = normalizarEmail(req.body.email);
-
-    if (!emailValido(email)) {
-      return res.status(400).json({ error: "Email inválido" });
+    const { email, erro } = lerEmail(req.body.email);
+    if (erro) {
+      return res.status(400).json({ error: erro });
     }
 
-    if (email !== pessoa.email.toLowerCase()) {
+    if (email !== (pessoa.email?.toLowerCase() ?? null)) {
       // Não permitir alterar o vínculo do criador
       if (pessoa.userId === req.userId) {
         return res.status(400).json({
@@ -142,13 +182,15 @@ export async function updatePessoa(req, res) {
         });
       }
 
-      if (await emailJaUsadoNoEvento(pessoa.eventoId, email, pessoa.id)) {
+      if (email && await emailJaUsadoNoEvento(pessoa.eventoId, email, pessoa.id)) {
         return res.status(409).json({ error: "Já existe uma pessoa com este email no evento" });
       }
 
-      const user = await prisma.user.findFirst({ where: { email: filtroEmail(email), emailVerificadoEm: { not: null } } });
+      const user = email ? await buscarUsuarioConfirmado(email) : null;
       data.email = email;
-      data.userId = user?.id ?? null;
+      // Quem entrou pelo link (sem email) continua vinculado à conta
+      data.userId = user?.id ?? (email ? null : pessoa.userId);
+      data.conviteEnviadoEm = null;
     }
   }
 

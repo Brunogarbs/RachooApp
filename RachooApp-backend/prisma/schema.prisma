@@ -19,6 +19,10 @@ model User {
   verificacaoTokenHash String?   @unique
   verificacaoExpiraEm  DateTime?
   verificacaoEnviadaEm DateTime?
+  // Recuperação de senha: sha256 do token do link
+  resetSenhaTokenHash  String?   @unique
+  resetSenhaExpiraEm   DateTime?
+  resetSenhaEnviadoEm  DateTime?
   createdAt            DateTime  @default(now())
 
   eventos Evento[]
@@ -30,6 +34,8 @@ model Evento {
   nome       String
   userId     String
   user       User        @relation(fields: [userId], references: [id])
+  // Código do link de convite (/convite/<codigo>)
+  codigoConvite String   @unique
   pessoas    Pessoa[]
   gastos     Gasto[]
   pagamentos Pagamento[]
@@ -39,8 +45,11 @@ model Evento {
 model Pessoa {
   id       String  @id @default(uuid())
   nome     String
-  email    String
+  // Opcional: tem gente que não usa email
+  email    String?
   pixTipo  String?
+  // Último email de convite enviado (limite de reenvio)
+  conviteEnviadoEm DateTime?
   pixChave String?
 
   userId String?

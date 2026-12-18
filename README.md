@@ -111,11 +111,19 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/auth/login` | `{ email, senha }` → `{ token, user }`; `403` com `codigo: "email_nao_confirmado"` se faltar confirmar |
 | POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
+| POST | `/auth/esqueci-senha` | `{ email }` → sempre `202`; manda link para criar senha nova (vale 1h) |
+| POST | `/auth/redefinir-senha` | `{ token, senha }` → `{ token, user }` (também confirma o email) |
+| GET | `/me/buscar-usuario?email=` | `{ cadastrado, nome? }`: se o email já tem conta confirmada |
+| GET | `/convites/:codigo` | Público: `{ evento, organizador }` do link de convite |
+| GET | `/convites/:codigo/situacao` | `{ eventoId, jaParticipa, vagas: [{ id, nome }] }` (vagas = pessoas sem conta e sem email) |
+| POST | `/convites/:codigo/entrar` | `{ pessoaId? }`: entra como uma das vagas ou como pessoa nova → `{ eventoId }` |
+| POST | `/eventos/:id/convite/novo` | Gera link de convite novo (o antigo para de funcionar) |
+| POST | `/pessoas/:id/convite` | Reenvia o convite por email (1 por minuto) |
 | GET | `/me` | Usuário logado |
 | GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome }` |
 | POST | `/eventos/exemplos` | Cria 3 eventos de exemplo (só se o usuário ainda não organiza nenhum evento; senão `409`) |
 | GET/PUT/DELETE | `/eventos/:id` | Detalhar / renomear / excluir (cascata) |
-| POST | `/pessoas` | `{ nome, email, eventoId, pixTipo?, pixChave? }` |
+| POST | `/pessoas` | `{ nome, eventoId, email?, pixTipo?, pixChave?, enviarConvite? }`; com email, manda convite (resposta traz `conviteEnviado`) |
 | GET | `/pessoas/evento/:eventoId` | Pessoas do evento |
 | PUT/DELETE | `/pessoas/:id` | Editar / remover (bloqueado se tiver gastos/pagamentos ou for o criador) |
 | PUT | `/pessoas/:id/pix` | `{ pixTipo, pixChave }` |

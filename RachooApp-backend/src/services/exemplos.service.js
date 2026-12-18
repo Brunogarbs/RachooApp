@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { montarDivisoes } from "./gasto.service.js";
 import { paraCentavos } from "../utils/dinheiro.js";
+import { gerarCodigoConvite } from "../utils/verificacao.js";
 
 // Eventos de exemplo para conhecer o app. As outras pessoas são fictícias
 // (emails @example.com): ninguém recebe nada nem é vinculado a uma conta.
@@ -69,7 +70,7 @@ export async function criarExemplos(user) {
   return prisma.$transaction(async tx => {
     const criados = [];
     for (const ex of EXEMPLOS) {
-      const evento = await tx.evento.create({ data: { nome: ex.nome, userId: user.id } });
+      const evento = await tx.evento.create({ data: { nome: ex.nome, userId: user.id, codigoConvite: gerarCodigoConvite() } });
 
       const ids = {};
       const eu = await tx.pessoa.create({

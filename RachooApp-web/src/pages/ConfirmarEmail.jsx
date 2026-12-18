@@ -10,6 +10,8 @@ export default function ConfirmarEmail() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = params.get("token");
+  // Veio de um link de convite: depois de confirmar, volta para ele
+  const convite = params.get("convite");
 
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
@@ -22,7 +24,7 @@ export default function ConfirmarEmail() {
     setEnviando(true);
     try {
       await confirmarEmail(token, senha);
-      navigate("/eventos", { replace: true });
+      navigate(convite ? `/convite/${encodeURIComponent(convite)}` : "/eventos", { replace: true });
     } catch (err) {
       if (err?.response?.data?.codigo === "token_invalido") {
         setLinkInvalido(true);
