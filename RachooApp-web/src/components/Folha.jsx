@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import Icone from "./Icone";
 
 // Folha que sobe do rodapé (bottom sheet). Fecha com Esc ou tocando fora.
 export default function Folha({ titulo, onClose, children }) {
@@ -19,7 +20,9 @@ export default function Folha({ titulo, onClose, children }) {
         <div className="folha-alca" />
         <div className="folha-topo">
           <h2>{titulo}</h2>
-          <button type="button" className="btn-texto" onClick={onClose}>Fechar</button>
+          <button type="button" className="botao-icone botao-fechar" onClick={onClose} aria-label="Fechar">
+            <Icone nome="fechar" tamanho={18} />
+          </button>
         </div>
         {children}
       </div>

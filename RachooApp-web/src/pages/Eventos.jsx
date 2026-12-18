@@ -4,9 +4,51 @@ import api, { mensagemErro } from "../api/api";
 import { AuthContext } from "../contexts/AuthContext";
 import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
+import BarraTopo from "../components/BarraTopo";
+import Icone from "../components/Icone";
+import { formatarReais } from "../utils/format";
+
+function plural(n, um, varios) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+function Situacao({ saldo, temGastos }) {
+  if (saldo == null) return null;
+  if (saldo < 0) return <span className="etiqueta deve">Você deve {formatarReais(-saldo)}</span>;
+  if (saldo > 0) return <span className="etiqueta recebe">Você recebe {formatarReais(saldo)}</span>;
+  return <span className="etiqueta neutra">{temGastos ? "Quitado" : "Sem gastos"}</span>;
+}
+
+function CartaoEvento({ evento: ev }) {
+  return (
+    <li>
+      <Link className="cartao-evento" to={`/eventos/${ev.id}`}>
+        <div className="cartao-evento-topo">
+          <div className="item-corpo">
+            <h2 className="cartao-evento-nome">{ev.nome}</h2>
+            <p className="suave pequeno">
+              {plural(ev.totalPessoas ?? 0, "pessoa", "pessoas")}, {plural(ev.totalGastos ?? 0, "gasto", "gastos")}
+            </p>
+          </div>
+          <span className={`etiqueta ${ev.papel === "dono" ? "destaque" : "neutra"}`}>
+            {ev.papel === "dono" ? "Você organiza" : "Participante"}
+          </span>
+        </div>
+        <div className="cartao-evento-rodape">
+          <div>
+            <span className="suave pequeno">Total</span>
+            <span className="cartao-evento-total">{formatarReais(ev.totalGasto ?? 0)}</span>
+          </div>
+          <Situacao saldo={ev.meuSaldo} temGastos={ev.totalGastos > 0} />
+          <Icone nome="chevron" tamanho={18} className="cartao-seta" />
+        </div>
+      </Link>
+    </li>
+  );
+}
 
 export default function Eventos() {
-  const { logout } = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const avisar = useAviso();
 
@@ -36,62 +78,50 @@ export default function Eventos() {
     }
   }
 
-  function sair() {
-    logout();
-    navigate("/login");
-  }
+  const primeiroNome = user?.nome?.trim().split(/\s+/)[0];
 
   return (
-    <main className="pagina com-barra">
-      <header className="topo">
-        <span className="marca">rachoo</span>
-        <button className="btn-texto" onClick={sair}>Sair</button>
-      </header>
-
-      <h1>Seus eventos</h1>
-
-      {eventos === null && <p className="vazio">Carregando…</p>}
-
-      {eventos?.length === 0 && (
-        <>
-          <p className="vazio">
-            Nenhum evento ainda. Crie um para a viagem, o churrasco ou a república e chame a galera.
-          </p>
-          <p className="suave pequeno">Quer ver como funciona antes?</p>
-          <button
-            className="btn btn-secundario btn-largo"
-            onClick={criarExemplos}
-            disabled={criandoExemplos}
-            style={{ marginTop: 10 }}
-          >
-            {criandoExemplos ? "Criando exemplos…" : "Criar eventos de exemplo"}
+    <>
+      <BarraTopo />
+      <main className="pagina">
+        <div className="titulo-grande">
+          <div>
+            {primeiroNome && <p className="saudacao">Olá, {primeiroNome}!</p>}
+            <h1>Meus eventos</h1>
+          </div>
+          <button className="btn btn-pilula" onClick={() => setCriando(true)}>
+            <Icone nome="mais" tamanho={18} />
+            Novo evento
           </button>
-        </>
-      )}
-
-      {eventos?.length > 0 && (
-        <ul className="lista secao">
-          {eventos.map(ev => (
-            <li key={ev.id}>
-              <Link className="item" to={`/eventos/${ev.id}`}>
-                <div className="item-corpo">
-                  <div className="item-titulo">{ev.nome}</div>
-                  <div className="suave pequeno">
-                    {ev.papel === "dono" ? "Você organiza" : `Organizado por ${ev.criadoPor}`}
-                  </div>
-                </div>
-                <span className="chevron" aria-hidden="true">›</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="barra-acao">
-        <div>
-          <button className="btn btn-largo" onClick={() => setCriando(true)}>Novo evento</button>
         </div>
-      </div>
+
+        {eventos === null && (
+          <ul className="cartoes" aria-hidden="true">
+            <li className="cartao-evento esqueleto" />
+            <li className="cartao-evento esqueleto" />
+          </ul>
+        )}
+
+        {eventos?.length === 0 && (
+          <div className="cartao vazio-cartao">
+            <span className="vazio-icone"><Icone nome="recibo" tamanho={28} /></span>
+            <h2>Nenhum evento ainda</h2>
+            <p className="suave">
+              Crie um para a viagem, o churrasco ou a república e chame a galera.
+            </p>
+            <button className="btn btn-largo" onClick={() => setCriando(true)}>Criar evento</button>
+            <button className="btn btn-largo btn-cinza" onClick={criarExemplos} disabled={criandoExemplos}>
+              {criandoExemplos ? "Criando exemplos…" : "Criar eventos de exemplo"}
+            </button>
+          </div>
+        )}
+
+        {eventos?.length > 0 && (
+          <ul className="cartoes">
+            {eventos.map(ev => <CartaoEvento key={ev.id} evento={ev} />)}
+          </ul>
+        )}
+      </main>
 
       <EventoFormModal
         aberto={criando}
@@ -99,6 +129,6 @@ export default function Eventos() {
         onClose={() => setCriando(false)}
         onSuccess={id => navigate(`/eventos/${id}`)}
       />
-    </main>
+    </>
   );
 }

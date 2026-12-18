@@ -3,6 +3,8 @@ import { buscarEventoDoUsuario } from "../utils/acesso.js";
 import { texto } from "../utils/http.js";
 import { criarExemplos } from "../services/exemplos.service.js";
 import { gerarCodigoConvite } from "../utils/verificacao.js";
+import { buscarDadosEvento, calcularSaldos } from "../services/divisao.service.js";
+import { paraReais } from "../utils/dinheiro.js";
 
 // Criar evento
 export async function createEvento(req, res) {
@@ -30,9 +32,23 @@ export async function listEventos(req, res) {
     orderBy: { createdAt: "desc" }
   });
 
+  // Resumo para o card de cada evento: totais e a situação de quem está logado
+  const resumos = await Promise.all(eventos.map(async evento => {
+    const { pessoas, gastos, pagamentos } = await buscarDadosEvento(evento.id);
+    const saldos = calcularSaldos(pessoas, gastos, pagamentos);
+    const eu = saldos.find(s => s.pessoa.userId === req.userId);
+    return {
+      totalGasto: paraReais(saldos.reduce((soma, s) => soma + s.pagou, 0)),
+      totalPessoas: pessoas.length,
+      totalGastos: gastos.length,
+      meuSaldo: eu ? paraReais(eu.saldo) : null
+    };
+  }));
+
   return res.json(
-    eventos.map(({ user, ...evento }) => ({
+    eventos.map(({ user, ...evento }, i) => ({
       ...evento,
+      ...resumos[i],
       papel: evento.userId === req.userId ? "dono" : "participante",
       criadoPor: user.nome
     }))

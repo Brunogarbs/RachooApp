@@ -1,4 +1,5 @@
-import { emailValido, normalizarEmail } from "../utils/http.js";
+import bcrypt from "bcryptjs";
+import { emailValido, normalizarEmail, texto } from "../utils/http.js";
 import { buscarUsuarioConfirmado } from "../services/convite.service.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -24,4 +25,41 @@ export async function buscarUsuario(req, res) {
   }
   const user = await buscarUsuarioConfirmado(email);
   return res.json(user ? { cadastrado: true, nome: user.nome } : { cadastrado: false });
+}
+
+// Minha conta: trocar o nome
+export async function atualizarMe(req, res) {
+  const nome = texto(req.body?.nome);
+  if (!nome) {
+    return res.status(400).json({ error: "Informe seu nome" });
+  }
+  if (nome.length > 80) {
+    return res.status(400).json({ error: "Nome muito longo" });
+  }
+  const user = await prisma.user.update({
+    where: { id: req.userId },
+    data: { nome },
+    select: { id: true, nome: true, email: true }
+  });
+  return res.json(user);
+}
+
+// Minha conta: trocar a senha (pede a atual)
+export async function trocarSenha(req, res) {
+  const { senhaAtual, novaSenha } = req.body ?? {};
+  if (typeof senhaAtual !== "string" || typeof novaSenha !== "string") {
+    return res.status(400).json({ error: "Informe a senha atual e a nova" });
+  }
+  if (novaSenha.length < 6) {
+    return res.status(400).json({ error: "A nova senha deve ter pelo menos 6 caracteres" });
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user || !(await bcrypt.compare(senhaAtual, user.senha))) {
+    return res.status(400).json({ error: "Senha atual incorreta" });
+  }
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { senha: await bcrypt.hash(novaSenha, 10), resetSenhaTokenHash: null, resetSenhaExpiraEm: null }
+  });
+  return res.status(204).send();
 }

@@ -51,6 +51,13 @@ export function AuthProvider({ children }) {
     await api.post("/auth/reenviar-confirmacao", { email, convite: convite || undefined });
   }
 
+  // Depois de editar a conta (nome)
+  function atualizarUsuario(dados) {
+    const novo = { ...user, ...dados };
+    localStorage.setItem("user", JSON.stringify(novo));
+    setUser(novo);
+  }
+
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -58,7 +65,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, logout }}>
+    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, atualizarUsuario, logout }}>
       {children}
     </AuthContext.Provider>
   );

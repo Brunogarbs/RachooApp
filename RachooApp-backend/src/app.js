@@ -13,6 +13,7 @@ import dashboardRoutes from "./routes/dashboard.routes.js";
 import meRoutes from "./routes/me.routes.js";
 import pagamentoRoutes from "./routes/pagamento.routes.js";
 import conviteRoutes from "./routes/convite.routes.js";
+import comprovanteRoutes from "./routes/comprovante.routes.js";
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/me", meRoutes);
 app.use("/pagamentos", pagamentoRoutes);
 app.use("/convites", conviteRoutes);
+app.use("/comprovantes", comprovanteRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Rota não encontrada" });

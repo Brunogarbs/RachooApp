@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
@@ -8,6 +8,11 @@ import { formatarReais } from "../utils/format";
 import ValorAnimado from "../components/ValorAnimado";
 import Carimbo from "../components/Carimbo";
 import ConvidarFolha from "../components/ConvidarFolha";
+import PagarFolha from "../components/PagarFolha";
+import Comprovantes from "../components/Comprovantes";
+import BarraTopo from "../components/BarraTopo";
+import Avatar from "../components/Avatar";
+import Icone from "../components/Icone";
 import { formatarChavePix } from "../utils/pix";
 
 const DESCRICAO_DIVISAO = {
@@ -17,12 +22,14 @@ const DESCRICAO_DIVISAO = {
 };
 
 const ABAS = [
-  { id: "gastos", label: "Gastos" },
-  { id: "pessoas", label: "Pessoas" },
-  { id: "pagamentos", label: "Pagamentos" }
+  { id: "resumo", label: "Resumo", icone: "resumo" },
+  { id: "gastos", label: "Gastos", icone: "recibo" },
+  { id: "pessoas", label: "Pessoas", icone: "pessoas" },
+  { id: "pagamentos", label: "Pagamentos", icone: "pagamento" }
 ];
 
 const somar = itens => itens.reduce((total, t) => total + Math.round(t.valor * 100), 0) / 100;
+const dataCurta = iso => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
 
 // Agrupa as transferências por quem vai receber
 function agruparPorRecebedor(acertoFinal) {
@@ -57,10 +64,41 @@ function Pix({ pessoa, onCopiar }) {
         <br />
         {formatarChavePix(pessoa.pixTipo, pessoa.pixChave)}
       </div>
-      <button className="btn btn-pequeno btn-secundario" onClick={() => onCopiar(pessoa.pixChave)}>
+      <button className="btn btn-pequeno btn-cinza" onClick={() => onCopiar(pessoa.pixChave)}>
+        <Icone nome="copiar" tamanho={16} />
         Copiar
       </button>
     </div>
+  );
+}
+
+// Linha de lista que abre e fecha, com a seta indicando o estado
+function LinhaExpansivel({ aberto, onAlternar, inicio, titulo, subtitulo, fim, children }) {
+  return (
+    <li className={`linha ${aberto ? "aberta" : ""}`}>
+      <button type="button" className="linha-botao" aria-expanded={aberto} onClick={onAlternar}>
+        {inicio}
+        <span className="item-corpo">
+          <span className="item-titulo">{titulo}</span>
+          <span className="suave pequeno linha-sub">{subtitulo}</span>
+        </span>
+        {fim}
+        <span className="expandir" aria-hidden="true">
+          <Icone nome="chevron" tamanho={16} />
+        </span>
+      </button>
+      {aberto && <div className="linha-detalhe">{children}</div>}
+    </li>
+  );
+}
+
+function ContadorAnexos({ n }) {
+  if (!n) return null;
+  return (
+    <span className="contador-anexos" aria-label={`${n} ${n === 1 ? "comprovante" : "comprovantes"}`}>
+      <Icone nome="clipe" tamanho={14} />
+      {n}
+    </span>
   );
 }
 
@@ -68,15 +106,17 @@ export default function EventoDashboard() {
   const { id: eventoId } = useParams();
   const navigate = useNavigate();
   const avisar = useAviso();
+  const [busca, setBusca] = useSearchParams();
+  const aba = ABAS.some(a => a.id === busca.get("aba")) ? busca.get("aba") : "resumo";
 
   const [data, setData] = useState(null);
   const [versao, setVersao] = useState(0); // incrementar => recarrega
-  const [aba, setAba] = useState("gastos");
-  const [gastoAberto, setGastoAberto] = useState(null);
+  const [abertos, setAbertos] = useState(() => new Set());
   // null = fechado; { gasto: null } = novo gasto; { gasto } = editar esse gasto
   const [formGasto, setFormGasto] = useState(null);
   const [editandoEvento, setEditandoEvento] = useState(false);
   const [convidando, setConvidando] = useState(false);
+  const [pagando, setPagando] = useState(null);
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
   const fecharComemoracao = useCallback(() => setComemoracao(null), []);
@@ -93,6 +133,20 @@ export default function EventoDashboard() {
   }, [eventoId, versao, navigate, avisar]);
 
   const recarregar = () => setVersao(v => v + 1);
+
+  function irPara(id) {
+    setBusca(id === "resumo" ? {} : { aba: id }, { replace: true });
+    window.scrollTo({ top: 0 });
+  }
+
+  function alternar(id) {
+    setAbertos(atual => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  }
 
   async function excluirGasto(gasto) {
     if (!window.confirm(`Excluir "${gasto.descricao}"?`)) return;
@@ -114,16 +168,10 @@ export default function EventoDashboard() {
     }
   }
 
-  async function marcarComoPago(t) {
-    if (!window.confirm(`Confirmar que ${t.de.nome} pagou ${formatarReais(t.valor)} para ${t.para.nome}?`)) return;
-    try {
-      await api.post("/pagamentos", { eventoId, deId: t.de.id, paraId: t.para.id, valor: t.valor });
-      const quem = pessoa => (pessoa.id === data.minhaPessoaId ? "Você" : pessoa.nome);
-      setComemoracao({ valor: t.valor, de: quem(t.de), para: quem(t.para) });
-      recarregar();
-    } catch (err) {
-      avisar(mensagemErro(err, "Não foi possível registrar o pagamento"), "erro");
-    }
+  function pago(t) {
+    setPagando(null);
+    setComemoracao({ valor: t.valor, de: nome(t.de), para: nome(t.para) });
+    recarregar();
   }
 
   async function desfazerPagamento(id) {
@@ -137,247 +185,305 @@ export default function EventoDashboard() {
     }
   }
 
-  if (!data) return <main className="pagina"><p className="vazio">Carregando evento…</p></main>;
+  const eu = data?.minhaPessoaId;
+  const nome = pessoa => (pessoa.id === eu ? "Você" : pessoa.nome);
+
+  if (!data) {
+    return (
+      <>
+        <BarraTopo voltar="/eventos" />
+        <main className="pagina"><p className="vazio">Carregando evento…</p></main>
+      </>
+    );
+  }
 
   const ehDono = data.papel === "dono";
-  const eu = data.minhaPessoaId;
   // Dono registra qualquer pagamento; participante só os seus
   const podeMexer = (deId, paraId) => ehDono || (eu && (deId === eu || paraId === eu));
-  const nome = pessoa => (pessoa.id === eu ? "Você" : pessoa.nome);
+  const podeAnexarGasto = gasto => ehDono || (eu && gasto.pagoPor.id === eu);
 
   const acerto = data.acertoFinal || [];
   const devo = acerto.filter(t => t.de.id === eu);
   const recebo = acerto.filter(t => t.para.id === eu);
   const grupos = agruparPorRecebedor(acerto);
   const { totalGasto, totalGastos, totalPessoas } = data.resumo;
+  const mostrarFab = ehDono && (aba === "resumo" || aba === "gastos");
 
   return (
-    <main className={`pagina ${ehDono ? "com-barra" : ""}`}>
-      <header className="topo">
-        <Link to="/eventos" className="voltar">‹ Eventos</Link>
+    <>
+      <BarraTopo voltar="/eventos">
         {ehDono && (
-          <button className="btn-texto" onClick={() => setEditandoEvento(true)}>Editar evento</button>
+          <button type="button" className="botao-icone" onClick={() => setEditandoEvento(true)} aria-label="Editar evento">
+            <Icone nome="editar" />
+          </button>
         )}
-      </header>
+      </BarraTopo>
 
-      <h1>{data.evento.nome}</h1>
-      <p className="suave" style={{ marginTop: 4 }}>
-        {formatarReais(totalGasto)} em {totalGastos} {totalGastos === 1 ? "gasto" : "gastos"},
-        entre {totalPessoas} {totalPessoas === 1 ? "pessoa" : "pessoas"}
-      </p>
-      {ehDono && (
-        <button
-          type="button"
-          className="btn btn-secundario btn-pequeno convidar"
-          onClick={() => setConvidando(true)}
-        >
-          Convidar pessoas
-        </button>
-      )}
-
-      {/* SUA SITUAÇÃO: o que importa primeiro */}
-      {eu && (
-        <section className="situacao" aria-label="Sua situação">
-          {devo.length > 0 ? (
-            <>
-              <p className="situacao-frase">Você deve</p>
-              <ValorAnimado className="situacao-valor deve" valor={somar(devo)} />
-              {devo.length === 1 && <p className="situacao-frase">para {devo[0].para.nome}</p>}
-              {devo.map(t => (
-                <div key={t.para.id} style={{ marginTop: 12 }}>
-                  {devo.length > 1 && <Pontilhado rotulo={`para ${t.para.nome}`} valor={t.valor} />}
-                  <Pix pessoa={t.para} onCopiar={copiarPix} />
-                  <button className="btn btn-largo" style={{ marginTop: 10 }} onClick={() => marcarComoPago(t)}>
-                    Já paguei {t.para.nome}
-                  </button>
-                </div>
-              ))}
-            </>
-          ) : recebo.length > 0 ? (
-            <>
-              <p className="situacao-frase">Você tem a receber</p>
-              <ValorAnimado className="situacao-valor recebe" valor={somar(recebo)} />
-              {recebo.map(t => (
-                <Pontilhado key={t.de.id} rotulo={`de ${t.de.nome}`} valor={t.valor} />
-              ))}
-            </>
-          ) : (
-            <>
-              <p className="situacao-frase">Sua parte</p>
-              {data.gastos.length ? (
-                <span className="selo-quitado">Quitado</span>
-              ) : (
-                <span className="situacao-valor recebe">R$ 0,00</span>
-              )}
-              <p className="suave">
-                {data.gastos.length ? "Você não deve nada e ninguém te deve." : "Ainda não há gastos no evento."}
-              </p>
-            </>
-          )}
-        </section>
-      )}
-
-      {/* QUEM PAGA QUEM */}
-      <section className="secao">
-        <h2>Quem paga quem</h2>
-        {grupos.length === 0 && (
-          <p className="vazio">
-            {data.gastos.length ? "Conta fechada. Ninguém deve nada." : "Os acertos aparecem aqui quando houver gastos."}
+      <main className="pagina com-abas">
+        <div className="evento-cabeca">
+          <h1>{data.evento.nome}</h1>
+          <p className="suave">
+            {formatarReais(totalGasto)} em {totalGastos} {totalGastos === 1 ? "gasto" : "gastos"},
+            entre {totalPessoas} {totalPessoas === 1 ? "pessoa" : "pessoas"}
           </p>
-        )}
-        {grupos.map(({ recebedor, transferencias }) => (
-          <div key={recebedor.id} className="credor">
-            <h3>Para {recebedor.id === eu ? "você" : recebedor.nome}</h3>
-            {transferencias.map(t => (
-              <Pontilhado key={t.de.id} rotulo={nome(t.de)} valor={t.valor} className="deve">
-                {podeMexer(t.de.id, t.para.id) && (
-                  <button className="btn btn-pequeno btn-secundario" onClick={() => marcarComoPago(t)}>
-                    Pago
-                  </button>
-                )}
-              </Pontilhado>
-            ))}
-            {recebedor.id !== eu && <Pix pessoa={recebedor} onCopiar={copiarPix} />}
-          </div>
-        ))}
-      </section>
-
-      {/* DETALHES */}
-      <section className="secao">
-        <div className="segmentos" role="tablist" aria-label="Detalhes do evento">
-          {ABAS.map(a => (
-            <button
-              key={a.id}
-              role="tab"
-              aria-selected={aba === a.id}
-              aria-controls={`aba-${a.id}`}
-              onClick={() => setAba(a.id)}
-            >
-              {a.label}
-              {a.id === "gastos" && data.gastos.length > 0 && ` (${data.gastos.length})`}
-              {a.id === "pagamentos" && data.pagamentos.length > 0 && ` (${data.pagamentos.length})`}
-            </button>
-          ))}
         </div>
 
+        {aba === "resumo" && (
+          <div id="aba-resumo" role="tabpanel" className="aba-conteudo">
+            {/* SUA SITUAÇÃO: o que importa primeiro */}
+            {eu && (
+              <section className="situacao" aria-label="Sua situação">
+                {devo.length > 0 ? (
+                  <>
+                    <p className="situacao-frase">Você deve</p>
+                    <ValorAnimado className="situacao-valor deve" valor={somar(devo)} />
+                    {devo.length === 1 && <p className="situacao-frase">para {devo[0].para.nome}</p>}
+                    {devo.map(t => (
+                      <div key={t.para.id} style={{ marginTop: 12 }}>
+                        {devo.length > 1 && <Pontilhado rotulo={`para ${t.para.nome}`} valor={t.valor} />}
+                        <Pix pessoa={t.para} onCopiar={copiarPix} />
+                        <button className="btn btn-largo" style={{ marginTop: 10 }} onClick={() => setPagando(t)}>
+                          Já paguei {t.para.nome}
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                ) : recebo.length > 0 ? (
+                  <>
+                    <p className="situacao-frase">Você tem a receber</p>
+                    <ValorAnimado className="situacao-valor recebe" valor={somar(recebo)} />
+                    {recebo.map(t => (
+                      <Pontilhado key={t.de.id} rotulo={`de ${t.de.nome}`} valor={t.valor} />
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <p className="situacao-frase">Sua parte</p>
+                    {data.gastos.length ? (
+                      <span className="selo-quitado">Quitado</span>
+                    ) : (
+                      <span className="situacao-valor recebe">R$ 0,00</span>
+                    )}
+                    <p className="suave">
+                      {data.gastos.length ? "Você não deve nada e ninguém te deve." : "Ainda não há gastos no evento."}
+                    </p>
+                  </>
+                )}
+              </section>
+            )}
+
+            {ehDono && (
+              <div className="atalhos">
+                <button type="button" className="atalho" onClick={() => setConvidando(true)}>
+                  <span className="atalho-icone"><Icone nome="convidar" /></span>
+                  Convidar pessoas
+                </button>
+                <button type="button" className="atalho" onClick={() => setEditandoEvento(true)}>
+                  <span className="atalho-icone"><Icone nome="editar" /></span>
+                  Editar evento
+                </button>
+              </div>
+            )}
+
+            {/* QUEM PAGA QUEM */}
+            <section className="secao">
+              <h2 className="secao-titulo">Quem paga quem</h2>
+              {grupos.length === 0 && (
+                <p className="cartao vazio">
+                  {data.gastos.length ? "Conta fechada. Ninguém deve nada." : "Os acertos aparecem aqui quando houver gastos."}
+                </p>
+              )}
+              {grupos.map(({ recebedor, transferencias }) => (
+                <div key={recebedor.id} className="cartao credor">
+                  <div className="credor-cabeca">
+                    <Avatar nome={recebedor.nome} />
+                    <h3>Para {recebedor.id === eu ? "você" : recebedor.nome}</h3>
+                  </div>
+                  {transferencias.map(t => (
+                    <Pontilhado key={t.de.id} rotulo={nome(t.de)} valor={t.valor} className="deve">
+                      {podeMexer(t.de.id, t.para.id) && (
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => setPagando(t)}>
+                          Pago
+                        </button>
+                      )}
+                    </Pontilhado>
+                  ))}
+                  {recebedor.id !== eu && <Pix pessoa={recebedor} onCopiar={copiarPix} />}
+                </div>
+              ))}
+            </section>
+          </div>
+        )}
+
         {aba === "gastos" && (
-          <div id="aba-gastos" role="tabpanel">
-            {data.gastos.length === 0 && (
-              <p className="vazio">
+          <div id="aba-gastos" role="tabpanel" className="aba-conteudo">
+            {data.gastos.length === 0 ? (
+              <p className="cartao vazio">
                 {ehDono
-                  ? "Nenhum gasto ainda. Toque em Adicionar gasto para lançar o primeiro."
+                  ? "Nenhum gasto ainda. Toque em Gasto para lançar o primeiro."
                   : "Nenhum gasto lançado ainda."}
               </p>
-            )}
-            <ul className="lista">
-              {data.gastos.map(gasto => {
-                const aberto = gastoAberto === gasto.id;
-                return (
-                  <li key={gasto.id}>
-                    <button
-                      className="item"
-                      aria-expanded={aberto}
-                      onClick={() => setGastoAberto(aberto ? null : gasto.id)}
-                    >
-                      <div className="item-corpo">
-                        <div className="item-titulo">{gasto.descricao}</div>
-                        <div className="suave pequeno">{nome(gasto.pagoPor)} pagou</div>
-                      </div>
-                      <span className="valor">{formatarReais(gasto.valor)}</span>
-                    </button>
-                    {aberto && (
-                      <div style={{ paddingBottom: 14 }}>
-                        <p className="suave pequeno">
-                          {DESCRICAO_DIVISAO[gasto.tipoDivisao] || DESCRICAO_DIVISAO.igual}
-                        </p>
-                        {gasto.divisoes.map(d => (
-                          <Pontilhado
-                            key={d.id}
-                            rotulo={d.percentual != null
-                              ? `${nome(d.pessoa)} (${d.percentual.toLocaleString("pt-BR")}%)`
-                              : nome(d.pessoa)}
-                            valor={d.valor}
-                          />
-                        ))}
-                        {ehDono && (
-                          <div className="acoes">
-                            <button className="btn btn-pequeno btn-secundario" onClick={() => setFormGasto({ gasto })}>
-                              Editar
-                            </button>
-                            <button className="btn-texto perigo" onClick={() => excluirGasto(gasto)}>
-                              Excluir
-                            </button>
-                          </div>
-                        )}
+            ) : (
+              <ul className="cartao lista-agrupada">
+                {data.gastos.map(gasto => (
+                  <LinhaExpansivel
+                    key={gasto.id}
+                    aberto={abertos.has(gasto.id)}
+                    onAlternar={() => alternar(gasto.id)}
+                    inicio={<Avatar nome={gasto.pagoPor.nome} />}
+                    titulo={gasto.descricao}
+                    subtitulo={`${nome(gasto.pagoPor)} pagou, ${dataCurta(gasto.createdAt)}`}
+                    fim={
+                      <span className="linha-fim">
+                        <span className="valor">{formatarReais(gasto.valor)}</span>
+                        <ContadorAnexos n={gasto.comprovantes?.length} />
+                      </span>
+                    }
+                  >
+                    <p className="suave pequeno">
+                      {DESCRICAO_DIVISAO[gasto.tipoDivisao] || DESCRICAO_DIVISAO.igual}
+                    </p>
+                    {gasto.divisoes.map(d => (
+                      <Pontilhado
+                        key={d.id}
+                        rotulo={d.percentual != null
+                          ? `${nome(d.pessoa)} (${d.percentual.toLocaleString("pt-BR")}%)`
+                          : nome(d.pessoa)}
+                        valor={d.valor}
+                      />
+                    ))}
+                    <Comprovantes
+                      comprovantes={gasto.comprovantes}
+                      alvo={{ gastoId: gasto.id }}
+                      podeEditar={podeAnexarGasto(gasto)}
+                      onMudou={recarregar}
+                    />
+                    {ehDono && (
+                      <div className="acoes">
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => setFormGasto({ gasto })}>
+                          <Icone nome="editar" tamanho={16} />
+                          Editar
+                        </button>
+                        <button className="btn btn-pequeno btn-cinza perigo-texto" onClick={() => excluirGasto(gasto)}>
+                          <Icone nome="lixo" tamanho={16} />
+                          Excluir
+                        </button>
                       </div>
                     )}
-                  </li>
-                );
-              })}
-            </ul>
+                  </LinhaExpansivel>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
         {aba === "pessoas" && (
-          <ul id="aba-pessoas" role="tabpanel" className="lista">
+          <ul id="aba-pessoas" role="tabpanel" className="cartao lista-agrupada aba-conteudo">
             {data.pessoas.map(p => (
-              <li key={p.id} className="item">
-                <div className="item-corpo">
-                  <div className="item-titulo">{p.id === eu ? `${p.nome} (você)` : p.nome}</div>
-                  <div className="suave pequeno">
-                    Pagou {formatarReais(p.pagou)}, consumiu {formatarReais(p.devia)}
-                  </div>
+              <li key={p.id} className="linha">
+                <div className="linha-botao estatica">
+                  <Avatar nome={p.nome} />
+                  <span className="item-corpo">
+                    <span className="item-titulo">{p.id === eu ? `${p.nome} (você)` : p.nome}</span>
+                    <span className="suave pequeno linha-sub">Pagou {formatarReais(p.pagou)}</span>
+                    <span className="suave pequeno linha-sub">Consumiu {formatarReais(p.devia)}</span>
+                  </span>
+                  {p.saldo === 0 ? (
+                    <span className="etiqueta neutra">em dia</span>
+                  ) : p.saldo < 0 ? (
+                    <span className="etiqueta deve">deve {formatarReais(-p.saldo)}</span>
+                  ) : (
+                    <span className="etiqueta recebe">recebe {formatarReais(p.saldo)}</span>
+                  )}
                 </div>
-                {p.saldo === 0 ? (
-                  <span className="etiqueta neutra">em dia</span>
-                ) : p.saldo < 0 ? (
-                  <span className="etiqueta deve">deve {formatarReais(-p.saldo)}</span>
-                ) : (
-                  <span className="etiqueta recebe">recebe {formatarReais(p.saldo)}</span>
-                )}
               </li>
             ))}
           </ul>
         )}
 
         {aba === "pagamentos" && (
-          <div id="aba-pagamentos" role="tabpanel">
-            {data.pagamentos.length === 0 && (
-              <p className="vazio">Quando alguém pagar, toque em Pago no acerto para registrar aqui.</p>
+          <div id="aba-pagamentos" role="tabpanel" className="aba-conteudo">
+            {data.pagamentos.length === 0 ? (
+              <p className="cartao vazio">Quando alguém pagar, toque em Pago no Resumo para registrar aqui.</p>
+            ) : (
+              <ul className="cartao lista-agrupada">
+                {data.pagamentos.map(pg => {
+                  const mexe = podeMexer(pg.de.id, pg.para.id);
+                  return (
+                    <LinhaExpansivel
+                      key={pg.id}
+                      aberto={abertos.has(pg.id)}
+                      onAlternar={() => alternar(pg.id)}
+                      inicio={<Avatar nome={pg.de.nome} />}
+                      titulo={`${nome(pg.de)} pagou ${pg.para.id === eu ? "você" : pg.para.nome}`}
+                      subtitulo={dataCurta(pg.createdAt)}
+                      fim={
+                        <span className="linha-fim">
+                          <span className="valor recebe">{formatarReais(pg.valor)}</span>
+                          <ContadorAnexos n={pg.comprovantes?.length} />
+                        </span>
+                      }
+                    >
+                      <Comprovantes
+                        comprovantes={pg.comprovantes}
+                        alvo={{ pagamentoId: pg.id }}
+                        podeEditar={mexe}
+                        onMudou={recarregar}
+                      />
+                      {!mexe && !pg.comprovantes?.length && (
+                        <p className="suave pequeno">Sem comprovante anexado.</p>
+                      )}
+                      {mexe && (
+                        <div className="acoes">
+                          <button className="btn btn-pequeno btn-cinza perigo-texto" onClick={() => desfazerPagamento(pg.id)}>
+                            Desfazer pagamento
+                          </button>
+                        </div>
+                      )}
+                    </LinhaExpansivel>
+                  );
+                })}
+              </ul>
             )}
-            <ul className="lista">
-              {data.pagamentos.map(pg => (
-                <li key={pg.id} className="item">
-                  <div className="item-corpo">
-                    <div className="item-titulo">
-                      {nome(pg.de)} pagou {pg.para.id === eu ? "você" : pg.para.nome}
-                    </div>
-                    <div className="suave pequeno">{new Date(pg.createdAt).toLocaleDateString("pt-BR")}</div>
-                  </div>
-                  <span className="valor">{formatarReais(pg.valor)}</span>
-                  {podeMexer(pg.de.id, pg.para.id) && (
-                    <button className="btn-texto" onClick={() => desfazerPagamento(pg.id)}>Desfazer</button>
-                  )}
-                </li>
-              ))}
-            </ul>
           </div>
         )}
-      </section>
+      </main>
 
-      {ehDono && (
-        <div className="barra-acao">
-          <div>
-            <button
-              className="btn btn-largo"
-              onClick={() => setFormGasto({ gasto: null })}
-              disabled={data.pessoas.length === 0}
-            >
-              Adicionar gasto
-            </button>
-          </div>
-        </div>
+      {mostrarFab && (
+        <button
+          type="button"
+          className="fab"
+          onClick={() => setFormGasto({ gasto: null })}
+          disabled={data.pessoas.length === 0}
+        >
+          <Icone nome="mais" />
+          Gasto
+        </button>
       )}
+
+      <nav className="abas" role="tablist" aria-label="Seções do evento">
+        <div className="abas-conteudo">
+          {ABAS.map(a => {
+            const n = a.id === "gastos" ? data.gastos.length : a.id === "pagamentos" ? data.pagamentos.length : 0;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                role="tab"
+                aria-selected={aba === a.id}
+                aria-controls={`aba-${a.id}`}
+                onClick={() => irPara(a.id)}
+              >
+                <span className="aba-icone">
+                  <Icone nome={a.icone} />
+                  {n > 0 && <span className="aba-contador">{n}</span>}
+                </span>
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {formGasto && (
         <GastoFormModal
@@ -412,7 +518,16 @@ export default function EventoDashboard() {
           }}
         />
       )}
+      {pagando && (
+        <PagarFolha
+          eventoId={eventoId}
+          transferencia={pagando}
+          nome={nome}
+          onClose={() => setPagando(null)}
+          onPago={pago}
+        />
+      )}
       {comemoracao && <Carimbo {...comemoracao} onFim={fecharComemoracao} />}
-    </main>
+    </>
   );
 }
