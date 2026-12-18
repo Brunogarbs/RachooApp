@@ -10,7 +10,7 @@ import ValorAnimado from "../components/ValorAnimado";
 import Carimbo from "../components/Carimbo";
 import ConvidarFolha from "../components/ConvidarFolha";
 import PagarFolha from "../components/PagarFolha";
-import HistoricoFolha from "../components/HistoricoFolha";
+import HistoricoLista from "../components/HistoricoLista";
 import Comprovantes from "../components/Comprovantes";
 import BarraTopo from "../components/BarraTopo";
 import Avatar from "../components/Avatar";
@@ -21,6 +21,7 @@ import ExplicacaoFolha from "../components/ExplicacaoFolha";
 import PessoaFolha from "../components/PessoaFolha";
 import ResumoCategorias from "../components/ResumoCategorias";
 import { categoria as dadosCategoria, totaisPorCategoria } from "../utils/categorias";
+import Folha from "../components/Folha";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -32,7 +33,8 @@ const ABAS = [
   { id: "resumo", label: "Resumo", icone: "resumo" },
   { id: "gastos", label: "Gastos", icone: "recibo" },
   { id: "pessoas", label: "Pessoas", icone: "pessoas" },
-  { id: "pagamentos", label: "Pagamentos", icone: "pagamento" }
+  { id: "pagamentos", label: "Pagamentos", icone: "pagamento" },
+  { id: "historico", label: "Histórico", icone: "relogio" }
 ];
 
 const somar = itens => itens.reduce((total, t) => total + Math.round(t.valor * 100), 0) / 100;
@@ -126,7 +128,7 @@ export default function EventoDashboard() {
   const [convidando, setConvidando] = useState(() => busca.get("convidar") === "1");
   const [pagando, setPagando] = useState(null);
   const [explicando, setExplicando] = useState(null);
-  const [vendoHistorico, setVendoHistorico] = useState(false);
+  const [adicionando, setAdicionando] = useState(false);
   const [editandoPessoa, setEditandoPessoa] = useState(null);
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
@@ -261,7 +263,10 @@ export default function EventoDashboard() {
   const gastosVisiveis = filtroCategoria
     ? data.gastos.filter(g => (g.categoria || "sem") === filtroCategoria)
     : data.gastos;
-  const mostrarFab = (ehDono || Boolean(eu)) && (aba === "resumo" || aba === "gastos");
+  const mostrarFab = (ehDono || Boolean(eu)) && ["resumo", "gastos", "pessoas"].includes(aba);
+  // "+": quem organiza escolhe entre gasto e pessoas; os outros só lançam gasto
+  const novoGasto = () => setFormGasto({ gasto: null });
+  const tocarMais = () => (ehDono ? setAdicionando(true) : novoGasto());
   const pessoaPorId = id => data.pessoas.find(p => p.id === id);
   const minhaPessoa = eu ? pessoaPorId(eu) : null;
   // Lembrete: o organizador, ou quem tem a receber daquela pessoa
@@ -335,7 +340,7 @@ export default function EventoDashboard() {
             )}
 
             {minhaPessoa && !minhaPessoa.pixChave && (
-              <Link to={`/eventos/${eventoId}/meus-dados`} className="cartao aviso-dados">
+              <Link to="/conta#pix" className="cartao aviso-dados">
                 <span className="atalho-icone"><Icone nome="pagamento" /></span>
                 <span className="item-corpo">
                   <span className="item-titulo">Cadastre seu PIX</span>
@@ -345,32 +350,6 @@ export default function EventoDashboard() {
               </Link>
             )}
 
-            {(ehDono || minhaPessoa) && (
-              <div className="atalhos">
-                {ehDono && (
-                  <button type="button" className="atalho" onClick={() => setConvidando(true)}>
-                    <span className="atalho-icone"><Icone nome="convidar" /></span>
-                    Convidar pessoas
-                  </button>
-                )}
-                {minhaPessoa && (
-                  <Link to={`/eventos/${eventoId}/meus-dados`} className="atalho">
-                    <span className="atalho-icone"><Icone nome="pessoa" /></span>
-                    Meus dados e PIX
-                  </Link>
-                )}
-                <button type="button" className="atalho" onClick={() => setVendoHistorico(true)}>
-                  <span className="atalho-icone"><Icone nome="relogio" /></span>
-                  Histórico
-                </button>
-                {ehDono && (
-                  <button type="button" className="atalho" onClick={() => setEditandoEvento(true)}>
-                    <span className="atalho-icone"><Icone nome="editar" /></span>
-                    Editar evento
-                  </button>
-                )}
-              </div>
-            )}
 
             {/* QUEM PAGA QUEM */}
             <section className="secao">
@@ -533,17 +512,27 @@ export default function EventoDashboard() {
                 );
                 const lembra = podeLembrar(p);
                 if (!ehDono && !lembra) {
+                  const corpo = (
+                    <>
+                      <Avatar nome={p.nome} />
+                      <span className="item-corpo">
+                        <span className="item-titulo">{ehEu ? `${p.nome} (você)` : p.nome}</span>
+                        <span className="suave pequeno linha-sub">Pagou {formatarReais(p.pagou)}</span>
+                        <span className="suave pequeno linha-sub">Consumiu {formatarReais(p.devia)}</span>
+                      </span>
+                      {etiqueta}
+                    </>
+                  );
                   return (
                     <li key={p.id} className="linha">
-                      <div className="linha-botao estatica">
-                        <Avatar nome={p.nome} />
-                        <span className="item-corpo">
-                          <span className="item-titulo">{ehEu ? `${p.nome} (você)` : p.nome}</span>
-                          <span className="suave pequeno linha-sub">Pagou {formatarReais(p.pagou)}</span>
-                          <span className="suave pequeno linha-sub">Consumiu {formatarReais(p.devia)}</span>
-                        </span>
-                        {etiqueta}
-                      </div>
+                      {ehEu ? (
+                        // Tocar em si mesmo: seu nome neste evento
+                        <Link to={`/eventos/${eventoId}/meus-dados`} className="linha-botao" aria-label="Seus dados neste evento">
+                          {corpo}
+                        </Link>
+                      ) : (
+                        <div className="linha-botao estatica">{corpo}</div>
+                      )}
                     </li>
                   );
                 }
@@ -595,12 +584,6 @@ export default function EventoDashboard() {
                 );
               })}
             </ul>
-            {ehDono && (
-              <button type="button" className="btn btn-largo btn-cinza" style={{ marginTop: 14 }} onClick={() => setConvidando(true)}>
-                <Icone nome="convidar" tamanho={18} />
-                Convidar pessoas
-              </button>
-            )}
           </div>
         )}
 
@@ -650,17 +633,23 @@ export default function EventoDashboard() {
             )}
           </div>
         )}
+
+        {aba === "historico" && (
+          <div id="aba-historico" role="tabpanel" className="aba-conteudo">
+            <HistoricoLista eventoId={eventoId} />
+          </div>
+        )}
       </main>
 
       {mostrarFab && (
         <button
           type="button"
-          className="fab"
-          onClick={() => setFormGasto({ gasto: null })}
-          disabled={data.pessoas.length === 0}
+          className="fab fab-redondo"
+          onClick={tocarMais}
+          aria-label={ehDono ? "Adicionar" : "Adicionar gasto"}
+          aria-haspopup={ehDono ? "dialog" : undefined}
         >
-          <Icone nome="mais" />
-          Gasto
+          <Icone nome="mais" tamanho={26} />
         </button>
       )}
 
@@ -732,7 +721,32 @@ export default function EventoDashboard() {
           onPago={pago}
         />
       )}
-      {vendoHistorico && <HistoricoFolha eventoId={eventoId} onClose={() => setVendoHistorico(false)} />}
+      {adicionando && (
+        <Folha titulo="Adicionar" onClose={() => setAdicionando(false)}>
+          <ul className="cartao lista-agrupada menu-adicionar">
+            <li className="linha">
+              <button type="button" className="linha-botao" onClick={() => { setAdicionando(false); novoGasto(); }}>
+                <span className="atalho-icone"><Icone nome="recibo" /></span>
+                <span className="item-corpo">
+                  <span className="item-titulo">Gasto</span>
+                  <span className="suave pequeno linha-sub">Quem pagou, quanto e como dividir</span>
+                </span>
+                <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+              </button>
+            </li>
+            <li className="linha">
+              <button type="button" className="linha-botao" onClick={() => { setAdicionando(false); setConvidando(true); }}>
+                <span className="atalho-icone"><Icone nome="convidar" /></span>
+                <span className="item-corpo">
+                  <span className="item-titulo">Pessoas</span>
+                  <span className="suave pequeno linha-sub">Link de convite ou pelo email</span>
+                </span>
+                <Icone nome="chevron" tamanho={16} className="cartao-seta" />
+              </button>
+            </li>
+          </ul>
+        </Folha>
+      )}
       {explicando && (
         <ExplicacaoFolha
           transferencia={explicando}

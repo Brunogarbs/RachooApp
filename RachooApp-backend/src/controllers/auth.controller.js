@@ -5,6 +5,7 @@ import { verificarTokenGoogle } from "../lib/google.js";
 import { emailDeConfirmacao, emailDeRedefinicao, enviarEmail, urlDoApp } from "../lib/email.js";
 import { codigoConviteValido, gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
 import { emailValido, filtroEmail, normalizarEmail, texto, erroSenha } from "../utils/http.js";
+import { completarPixDaConta } from "../services/pixConta.service.js";
 
 const HORAS_DO_LINK = 24;
 const MINUTOS_DO_RESET = 60;
@@ -31,6 +32,7 @@ async function vincularPessoas(user) {
     where: { email: filtroEmail(user.email), userId: null },
     data: { userId: user.id }
   });
+  await completarPixDaConta(user.id);
 }
 
 function enviouHaPouco(user, campo = "verificacaoEnviadaEm") {

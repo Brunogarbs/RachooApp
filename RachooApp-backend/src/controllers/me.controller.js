@@ -5,11 +5,13 @@ import { prisma } from "../lib/prisma.js";
 import { respostaAuth } from "./auth.controller.js";
 import { verificarTokenGoogle } from "../lib/google.js";
 import { exportarDados } from "../services/exportar.service.js";
+import { aplicarPixDaConta } from "../services/pixConta.service.js";
+import { lerPix } from "./pessoa.controller.js";
 
 export async function me(req, res) {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
-    select: { id: true, nome: true, email: true, senha: true, googleId: true }
+    select: { id: true, nome: true, email: true, senha: true, googleId: true, pixTipo: true, pixChave: true }
   });
 
   if (!user) {
@@ -134,4 +136,15 @@ export async function baixarMeusDados(req, res) {
   res.set("Content-Disposition", `attachment; filename="rachoo-meus-dados-${dia}.json"`);
   res.set("Cache-Control", "no-store");
   return res.type("application/json").send(JSON.stringify(dados, null, 2));
+}
+
+// PUT /me/pix { pixTipo, pixChave } -> chave PIX da conta, aplicada em todos
+// os eventos (vazio remove)
+export async function atualizarMeuPix(req, res) {
+  const pix = lerPix(req.body);
+  if (pix.erro) {
+    return res.status(400).json({ error: pix.erro });
+  }
+  await aplicarPixDaConta(req.userId, pix);
+  return res.json(pix);
 }

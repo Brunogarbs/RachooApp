@@ -12,6 +12,7 @@ import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
 import BotaoGoogle from "../components/BotaoGoogle";
 import AppNotificacoes from "../components/AppNotificacoes";
+import MinhaChavePix from "../components/MinhaChavePix";
 
 export default function Conta() {
   const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, esqueciSenha, logout } = useContext(AuthContext);
@@ -150,6 +151,8 @@ export default function Conta() {
             {salvandoNome ? "Salvando…" : "Salvar nome"}
           </button>
         </form>
+
+        <MinhaChavePix conta={acesso} />
 
         <h2 className="secao-titulo">Senha</h2>
         {semSenha ? (

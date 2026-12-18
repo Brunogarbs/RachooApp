@@ -43,13 +43,13 @@ export async function createEvento(req, res) {
     return res.status(400).json({ error: erro });
   }
 
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true, email: true } });
+  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true, email: true, pixTipo: true, pixChave: true } });
   const evento = await prisma.evento.create({
     data: {
       ...dados,
       userId: req.userId,
       codigoConvite: gerarCodigoConvite(),
-      pessoas: { create: { nome: user.nome, email: user.email, userId: req.userId } }
+      pessoas: { create: { nome: user.nome, email: user.email, userId: req.userId, pixTipo: user.pixTipo, pixChave: user.pixChave } }
     }
   });
   await registrar({ eventoId: evento.id, userId: req.userId, tipo: "evento_criado", texto: "criou o evento" });
