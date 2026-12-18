@@ -16,10 +16,10 @@ export const EXEMPLOS = [
       rafa: { nome: "Rafa" }
     },
     gastos: [
-      { descricao: "Carnes (picanha, linguiça, frango)", valor: 286.4, pagou: "eu" },
-      { descricao: "Cerveja e refri", valor: 142.9, pagou: "pedro", entre: ["eu", "pedro", "julia", "rafa"] },
-      { descricao: "Carvão, gelo e pão de alho", valor: 68.5, pagou: "ana" },
-      { descricao: "Sobremesa", valor: 45, pagou: "julia" }
+      { descricao: "Carnes (picanha, linguiça, frango)", categoria: "mercado", valor: 286.4, pagou: "eu" },
+      { descricao: "Cerveja e refri", categoria: "bebidas", valor: 142.9, pagou: "pedro", entre: ["eu", "pedro", "julia", "rafa"] },
+      { descricao: "Carvão, gelo e pão de alho", categoria: "mercado", valor: 68.5, pagou: "ana" },
+      { descricao: "Sobremesa", categoria: "comida", valor: 45, pagou: "julia" }
     ],
     pagamentos: [["rafa", "eu", 50]]
   },
@@ -31,11 +31,11 @@ export const EXEMPLOS = [
       bia: { nome: "Bia" }
     },
     gastos: [
-      { descricao: "Airbnb (4 noites)", valor: 1840, pagou: "eu" },
-      { descricao: "Gasolina e pedágio", valor: 412.6, pagou: "lucas" },
-      { descricao: "Mercado da semana", valor: 538.75, pagou: "ana" },
-      { descricao: "Passeio de barco", valor: 360, pagou: "bia", valores: { eu: 120, lucas: 120, bia: 120 } },
-      { descricao: "Jantar de despedida", valor: 497.3, pagou: "eu" }
+      { descricao: "Airbnb (4 noites)", categoria: "hospedagem", valor: 1840, pagou: "eu" },
+      { descricao: "Gasolina e pedágio", categoria: "transporte", valor: 412.6, pagou: "lucas" },
+      { descricao: "Mercado da semana", categoria: "mercado", valor: 538.75, pagou: "ana" },
+      { descricao: "Passeio de barco", categoria: "lazer", valor: 360, pagou: "bia", valores: { eu: 120, lucas: 120, bia: 120 } },
+      { descricao: "Jantar de despedida", categoria: "comida", valor: 497.3, pagou: "eu" }
     ],
     pagamentos: []
   },
@@ -46,10 +46,10 @@ export const EXEMPLOS = [
       thiago: { nome: "Thiago" }
     },
     gastos: [
-      { descricao: "Aluguel", valor: 2400, pagou: "eu", porcentagem: { eu: 40, marina: 30, thiago: 30 } },
-      { descricao: "Luz", valor: 187.32, pagou: "marina" },
-      { descricao: "Internet", valor: 119.9, pagou: "thiago" },
-      { descricao: "Faxina", valor: 220, pagou: "eu" }
+      { descricao: "Aluguel", categoria: "contas", valor: 2400, pagou: "eu", porcentagem: { eu: 40, marina: 30, thiago: 30 } },
+      { descricao: "Luz", categoria: "contas", valor: 187.32, pagou: "marina" },
+      { descricao: "Internet", categoria: "contas", valor: 119.9, pagou: "thiago" },
+      { descricao: "Faxina", categoria: "contas", valor: 220, pagou: "eu" }
     ],
     pagamentos: [["marina", "eu", 500]]
   }
@@ -99,6 +99,7 @@ export async function criarExemplos(user) {
         await tx.gasto.create({
           data: {
             descricao: g.descricao,
+            categoria: g.categoria ?? null,
             valorCentavos,
             tipoDivisao,
             pagoPorId: ids[g.pagou],

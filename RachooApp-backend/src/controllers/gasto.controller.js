@@ -4,6 +4,7 @@ import { montarDivisoes } from "../services/gasto.service.js";
 import { paraCentavos } from "../utils/dinheiro.js";
 import { serializarGasto } from "../utils/serializar.js";
 import { HttpError, texto } from "../utils/http.js";
+import { categoriaValida } from "../utils/categorias.js";
 
 const incluirDetalhes = {
   pagoPor: true,
@@ -17,6 +18,10 @@ async function lerGasto(body, eventoId) {
   const descricao = texto(body?.descricao);
   const { valor, pagoPorId } = body ?? {};
   const tipoDivisao = body?.tipoDivisao ?? "igual";
+  const categoria = body?.categoria || null;
+  if (categoria !== null && !categoriaValida(categoria)) {
+    throw new HttpError(400, "Categoria inválida");
+  }
 
   if (!descricao || valor === undefined || !pagoPorId) {
     throw new HttpError(400, "Dados obrigatórios ausentes");
@@ -45,7 +50,7 @@ async function lerGasto(body, eventoId) {
   }
 
   return {
-    dados: { descricao, valorCentavos: totalCentavos, tipoDivisao, pagoPorId: String(pagoPorId) },
+    dados: { descricao, valorCentavos: totalCentavos, tipoDivisao, categoria, pagoPorId: String(pagoPorId) },
     divisoes
   };
 }

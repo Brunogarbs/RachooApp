@@ -2327,3 +2327,125 @@ textarea:focus {
   margin: 0;
   text-align: center;
 }
+
+/* ---------- categorias ---------- */
+
+.categorias-escolha {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -18px;
+  padding: 2px 18px 6px;
+  scrollbar-width: none;
+}
+
+.categorias-escolha::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-categoria {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--preenchimento);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-categoria[aria-pressed="true"] {
+  background: var(--caneta);
+  color: var(--sobre-caneta);
+}
+
+.icone-categoria {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--preenchimento);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.filtro-categorias {
+  margin: 0 -16px 12px;
+  padding: 2px 16px 6px;
+}
+
+/* Para onde foi o dinheiro */
+.categorias-resumo {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.categoria-linha {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.categoria-linha .emoji {
+  grid-row: span 2;
+  font-size: 20px;
+}
+
+.categoria-linha .nome {
+  font-weight: 600;
+}
+
+.categoria-linha .valor {
+  font-family: var(--fonte-destaque);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.categoria-barra {
+  grid-column: 2 / 4;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--preenchimento);
+  overflow: hidden;
+}
+
+.categoria-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--caneta);
+  transform-origin: left;
+  animation: barra-cresce 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes barra-cresce {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .categoria-barra span { animation: none; }
+}
+
+.categoria-pct {
+  margin-left: 6px;
+}
