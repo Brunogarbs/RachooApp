@@ -1674,6 +1674,10 @@ button.item {
 
 /* ---------- login ---------- */
 
+.pagina.entrada {
+  padding-top: calc(60px + env(safe-area-inset-top));
+}
+
 .entrada {
   min-height: 100dvh;
   display: flex;
@@ -1682,21 +1686,23 @@ button.item {
 }
 
 .entrada .marca {
+  align-self: center;
   gap: 12px;
   margin-bottom: 14px;
 }
 
 .entrada .marca .simbolo {
-  height: 52px;
+  height: clamp(38px, 12vw, 52px);
 }
 
 .entrada .marca-nome {
-  font-size: 2.6rem;
+  font-size: clamp(1.9rem, 9.5vw, 2.6rem);
 }
 
 .entrada-lema {
-  font-size: var(--t-lg);
+  font-size: clamp(1.0625rem, 5vw, var(--t-lg));
   font-weight: 600;
+  text-align: center;
   margin-bottom: 36px;
 }
 
