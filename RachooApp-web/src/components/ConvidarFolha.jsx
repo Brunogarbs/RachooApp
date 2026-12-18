@@ -9,12 +9,14 @@ import { erroPessoa, pessoaVazia } from "../utils/pessoa";
 // Tudo para chamar gente para o evento:
 // - link de convite: copiar, compartilhar (WhatsApp etc.) ou trocar;
 // - adicionar pessoa pelo nome (e email, opcional): com email, vai convite.
-export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicionada }) {
+export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicionada, onLinkPessoa }) {
   const avisar = useAviso();
   const [codigo, setCodigo] = useState(null);
   const [trocando, setTrocando] = useState(false);
   const [novaPessoa, setNovaPessoa] = useState(pessoaVazia);
   const [adicionando, setAdicionando] = useState(false);
+  // Última pessoa adicionada sem conta: dá para mandar o link só dela
+  const [recente, setRecente] = useState(null);
 
   async function adicionar(e) {
     e.preventDefault();
@@ -31,6 +33,7 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
       else if (data.conviteEnviado === false) avisar("Pessoa adicionada, mas o email não saiu agora. Tente reenviar.", "erro");
       else avisar(`${data.nome} adicionado ao evento`);
       setNovaPessoa(pessoaVazia);
+      setRecente(data.userId ? null : { id: data.id, nome: data.nome, linkConvite: null });
       onAdicionada?.();
     } catch (err) {
       avisar(mensagemErro(err), "erro");
@@ -123,6 +126,16 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
           {adicionando ? "Adicionando…" : "Adicionar ao evento"}
         </button>
       </form>
+
+      {recente && onLinkPessoa && (
+        <div className="link-pessoa-sugestao">
+          <p className="pequeno">Mande um link só para {recente.nome}: quem entrar por ele assume o que já está nesse nome.</p>
+          <button type="button" className="btn btn-cinza btn-largo" onClick={() => onLinkPessoa(recente)}>
+            <Icone nome="link" tamanho={18} />
+            Link de convite para {recente.nome}
+          </button>
+        </div>
+      )}
 
       <button
         type="button"

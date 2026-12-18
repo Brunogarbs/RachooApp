@@ -8,6 +8,8 @@ import {
   updatePessoa,
   deletePessoa,
   reenviarConvite,
+  gerarLinkConvite,
+  cancelarLinkConvite,
   enviarLembretePagamento,
   verMeusDados,
   atualizarMeusDados
@@ -24,6 +26,8 @@ router.put("/meus-dados/:eventoId", atualizarMeusDados);
 router.post("/:id/lembrete", limiteEmails, enviarLembretePagamento);
 router.put("/:id/pix", updatePix);
 router.post("/:id/convite", limiteEmails, reenviarConvite);
+router.post("/:id/link-convite", gerarLinkConvite);
+router.delete("/:id/link-convite", cancelarLinkConvite);
 router.put("/:id", updatePessoa);
 router.delete("/:id", deletePessoa);
 

@@ -19,6 +19,7 @@ import { formatarChavePix } from "../utils/pix";
 import EventoAvatar from "../components/EventoAvatar";
 import ExplicacaoFolha from "../components/ExplicacaoFolha";
 import PessoaFolha from "../components/PessoaFolha";
+import LinkPessoaFolha from "../components/LinkPessoaFolha";
 import ResumoCategorias from "../components/ResumoCategorias";
 import { categoria as dadosCategoria, totaisPorCategoria } from "../utils/categorias";
 import Folha from "../components/Folha";
@@ -134,6 +135,7 @@ export default function EventoDashboard() {
   const [explicando, setExplicando] = useState(null);
   const [adicionando, setAdicionando] = useState(false);
   const [editandoPessoa, setEditandoPessoa] = useState(null);
+  const [linkDe, setLinkDe] = useState(null); // pessoa do link de convite aberto
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
   const fecharComemoracao = useCallback(() => setComemoracao(null), []);
@@ -559,6 +561,7 @@ export default function EventoDashboard() {
                       <p className="suave pequeno">
                         {p.email || "Sem email"}
                         {p.temConta ? ", com conta no Rachoo App" : p.email ? ", convidado (ainda sem conta)" : ""}
+                        {!p.temConta && p.linkConvite ? ". Link de convite ativo" : ""}
                       </p>
                     )}
                     {p.pixChave && (
@@ -575,6 +578,12 @@ export default function EventoDashboard() {
                         <button className="btn btn-pequeno btn-cinza" onClick={() => lembrar(p)}>
                           <Icone nome="sino" tamanho={16} />
                           Lembrar pagamento
+                        </button>
+                      )}
+                      {ehDono && !p.temConta && (
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => setLinkDe(p)}>
+                          <Icone nome="link" tamanho={16} />
+                          Link de convite
                         </button>
                       )}
                       {ehDono && p.email && !p.temConta && (
@@ -720,6 +729,11 @@ export default function EventoDashboard() {
             if (busca.has("convidar")) setBusca({}, { replace: true });
           }}
           onAdicionada={recarregar}
+          onLinkPessoa={pessoa => {
+            setConvidando(false);
+            if (busca.has("convidar")) setBusca({}, { replace: true });
+            setLinkDe(pessoa);
+          }}
         />
       )}
       {pagando && (
@@ -767,6 +781,15 @@ export default function EventoDashboard() {
           onClose={() => setExplicando(null)}
         />
       )}
+      {linkDe && (
+        <LinkPessoaFolha
+          pessoa={linkDe}
+          nomeEvento={data.evento.nome}
+          onClose={() => setLinkDe(null)}
+          onMudou={recarregar}
+        />
+      )}
+
       {editandoPessoa && (
         <PessoaFolha
           pessoa={editandoPessoa}

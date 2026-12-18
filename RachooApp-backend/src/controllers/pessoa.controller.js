@@ -13,6 +13,7 @@ import { calcularDivisaoFinal } from "../services/divisao.service.js";
 import { registrar, registrarMudancasPessoa } from "../services/historico.service.js";
 import { aplicarPixDaConta, completarPixDaConta } from "../services/pixConta.service.js";
 import { notificar } from "../services/push.service.js";
+import { gerarTokenConvitePessoa } from "../utils/verificacao.js";
 
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
 export function lerPix(body) {
@@ -124,6 +125,37 @@ export async function reenviarConvite(req, res) {
   }
 
   return res.json({ conviteEnviado });
+}
+
+// Link de convite só desta pessoa (só o organizador). Já existe: devolve o
+// mesmo; novo: true troca (o anterior deixa de valer).
+export async function gerarLinkConvite(req, res) {
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
+  if (pessoa.userId) {
+    return res.status(400).json({ error: `${pessoa.nome} já tem conta e está no evento` });
+  }
+
+  const atual = await prisma.pessoa.findUnique({ where: { id: pessoa.id }, select: { conviteToken: true } });
+  if (atual.conviteToken && req.body?.novo !== true) {
+    return res.json({ token: atual.conviteToken });
+  }
+
+  const { conviteToken } = await prisma.pessoa.update({
+    where: { id: pessoa.id },
+    data: { conviteToken: gerarTokenConvitePessoa() },
+    select: { conviteToken: true }
+  });
+  return res.json({ token: conviteToken });
+}
+
+// Cancelar o link de convite da pessoa (só o organizador)
+export async function cancelarLinkConvite(req, res) {
+  const pessoa = await buscarPessoaDoUsuario(req.params.id, req.userId);
+  if (pessoa.userId) {
+    return res.status(400).json({ error: `${pessoa.nome} já entrou no evento` });
+  }
+  await prisma.pessoa.update({ where: { id: pessoa.id }, data: { conviteToken: null } });
+  return res.status(204).send();
 }
 
 // Listar pessoas do evento

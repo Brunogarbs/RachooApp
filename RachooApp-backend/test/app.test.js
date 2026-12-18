@@ -30,3 +30,9 @@ test("rota inexistente: 404 em JSON; JSON quebrado: 400", async () => {
   const r = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: "{" });
   assert.equal(r.status, 400);
 });
+
+test("convite com código malformado: 404 sem consultar o banco", async () => {
+  const r = await fetch(`${base}/convites/${encodeURIComponent("não!")}`);
+  assert.equal(r.status, 404);
+  assert.match((await r.json()).error, /Convite inválido/);
+});

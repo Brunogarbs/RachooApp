@@ -75,6 +75,9 @@ model Pessoa {
   // Último lembrete de pagamento por email
   lembreteEnviadoEm DateTime?
   pixChave          String?
+  // Link de convite só desta pessoa (/convite/<token>): quem abrir assume
+  // a vaga com os gastos e pagamentos dela. Vale uma vez.
+  conviteToken      String?   @unique
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id])

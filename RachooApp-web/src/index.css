@@ -1965,6 +1965,55 @@ button.item {
   font-size: var(--t-xl);
 }
 
+.convite-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.convite-resumo > div {
+  padding: 12px 8px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+  text-align: center;
+}
+
+.convite-resumo dt {
+  color: var(--tinta-suave);
+  font-size: var(--t-xs);
+}
+
+.convite-resumo dd {
+  margin: 4px 0 0;
+  font-size: var(--t-sm);
+  white-space: normal;
+}
+
+.convite-nao-sou {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.link-pessoa-sugestao {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--raio);
+  background: var(--caneta-clara);
+}
+
+.link-pessoa-sugestao p {
+  margin: 0 0 10px;
+}
+
+.link-pessoa-acoes {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
 .link-convite {
   margin-bottom: 14px;
   padding: 14px;

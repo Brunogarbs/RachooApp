@@ -129,11 +129,13 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/auth/google` | `{ credencial, convite?, aceiteTermos }` (ID token do botão do Google) → `{ token, user, novo }`. Cria a conta já confirmada ou entra na conta com o mesmo email. Para conta nova, `aceiteTermos: true` é obrigatório (o site mostra o aviso junto do botão) |
 | POST | `/auth/redefinir-senha` | `{ token, senha }` → `{ token, user }` (também confirma o email) |
 | GET | `/me/buscar-usuario?email=` | `{ cadastrado, nome? }`: se o email já tem conta confirmada |
-| GET | `/convites/:codigo` | Público: `{ evento, organizador }` do link de convite |
-| GET | `/convites/:codigo/situacao` | `{ eventoId, jaParticipa, vagas: [{ id, nome }] }` (vagas = pessoas sem conta e sem email) |
-| POST | `/convites/:codigo/entrar` | `{ pessoaId? }`: entra como uma das vagas ou como pessoa nova → `{ eventoId }` |
+| GET | `/convites/:codigo` | Público: `{ evento, organizador, pessoa }` do link de convite (`pessoa` no link individual; já usado → 410) |
+| GET | `/convites/:codigo/situacao` | `{ eventoId, jaParticipa, comoQuem, pessoa, vagas }` (vagas = pessoas sem conta, sem email e sem link individual; `pessoa` = nome e saldo no link individual) |
+| POST | `/convites/:codigo/entrar` | `{ pessoaId? }`: entra como uma das vagas ou como pessoa nova; no link individual, assume a pessoa do convite → `{ eventoId }` |
 | POST | `/eventos/:id/convite/novo` | Gera link de convite novo (o antigo para de funcionar) |
 | POST | `/pessoas/:id/convite` | Reenvia o convite por email (1 por minuto) |
+| POST | `/pessoas/:id/link-convite` | Organizador: link individual da pessoa sem conta → `{ token }` (`{ novo: true }` troca) |
+| DELETE | `/pessoas/:id/link-convite` | Organizador: cancela o link individual |
 | GET | `/me` | Usuário logado (inclui a chave PIX da conta) |
 | PUT | `/me` | Trocar o nome `{ nome }` |
 | PUT | `/me/pix` | Chave PIX da conta `{ pixTipo, pixChave }`: vale em todos os eventos da pessoa e entra no histórico de cada um |
