@@ -1,0 +1,68 @@
+import { prisma } from "../lib/prisma.js";
+
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+export const reais = centavos => moeda.format(centavos / 100).replace(/\u00a0/g, " ");
+
+// Nome de quem está agindo, como aparece no evento (pessoa), ou o da conta
+async function nomeNoEvento(eventoId, userId) {
+  const pessoa = await prisma.pessoa.findFirst({ where: { eventoId, userId }, select: { nome: true } });
+  if (pessoa) return pessoa.nome;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { nome: true } });
+  return user?.nome ?? "Alguém";
+}
+
+// Grava uma linha no histórico. Nunca derruba a ação principal: se falhar,
+// só registra no log.
+export async function registrar({ eventoId, userId, tipo, texto }) {
+  try {
+    await prisma.atividade.create({
+      data: { eventoId, autorId: userId, autorNome: await nomeNoEvento(eventoId, userId), tipo, texto }
+    });
+  } catch (err) {
+    console.error(`Histórico não registrado (${tipo}): ${err.message}`);
+  }
+}
+
+// O que mudou num gasto editado, em português ("valor de R$ 80,00 para R$ 90,00")
+export function mudancasDoGasto(antes, depois, nomes) {
+  const partes = [];
+  if (antes.descricao !== depois.descricao) partes.push(`nome para "${depois.descricao}"`);
+  if (antes.valorCentavos !== depois.valorCentavos) {
+    partes.push(`valor de ${reais(antes.valorCentavos)} para ${reais(depois.valorCentavos)}`);
+  }
+  if (antes.pagoPorId !== depois.pagoPorId) partes.push(`quem pagou para ${nomes[depois.pagoPorId] ?? "outra pessoa"}`);
+  if ((antes.categoria ?? null) !== (depois.categoria ?? null)) partes.push("categoria");
+  // Na divisão igual, os valores seguem o total: só importa quem participa
+  const igual = antes.tipoDivisao === "igual" && depois.tipoDivisao === "igual";
+  const divisao = lista =>
+    JSON.stringify([...lista].map(d => (igual ? d.pessoaId : `${d.pessoaId}:${d.valorCentavos}`)).sort());
+  if (antes.tipoDivisao !== depois.tipoDivisao || divisao(antes.divisoes) !== divisao(depois.divisoes)) {
+    partes.push("divisão");
+  }
+  return partes;
+}
+
+const LIMITE = 30;
+
+// Página do histórico, do mais novo para o mais antigo. antes: id do
+// último item da página anterior (cursor; o id desempata itens do mesmo
+// instante).
+export async function listarHistorico(eventoId, userId, antes) {
+  const itens = await prisma.atividade.findMany({
+    where: { eventoId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: LIMITE + 1,
+    ...(antes && { cursor: { id: String(antes) }, skip: 1 })
+  });
+  return {
+    itens: itens.slice(0, LIMITE).map(a => ({
+      id: a.id,
+      tipo: a.tipo,
+      texto: a.texto,
+      autor: a.autorNome,
+      souEu: a.autorId === userId,
+      createdAt: a.createdAt
+    })),
+    mais: itens.length > LIMITE
+  };
+}

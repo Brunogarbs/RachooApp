@@ -5,6 +5,7 @@ import { paraCentavos } from "../utils/dinheiro.js";
 import { serializarGasto } from "../utils/serializar.js";
 import { HttpError, texto } from "../utils/http.js";
 import { categoriaValida } from "../utils/categorias.js";
+import { registrar, reais, mudancasDoGasto } from "../services/historico.service.js";
 
 const incluirDetalhes = {
   pagoPor: true,
@@ -64,7 +65,7 @@ export function podeMexerNoGasto(acesso, gasto, userId) {
 
 // Gasto do evento + acesso de quem está logado (404 se não participa)
 async function buscarGastoComAcesso(id, userId) {
-  const gasto = await prisma.gasto.findUnique({ where: { id: String(id) } });
+  const gasto = await prisma.gasto.findUnique({ where: { id: String(id) }, include: { divisoes: true } });
   if (!gasto) throw new HttpError(404, "Gasto não encontrado");
   const acesso = await buscarAcessoEvento(gasto.eventoId, userId);
   return { gasto, acesso };
@@ -85,6 +86,13 @@ export async function createGasto(req, res) {
   const gasto = await prisma.gasto.create({
     data: { ...dados, eventoId: evento.id, criadoPorId: req.userId, divisoes: { create: divisoes } },
     include: incluirDetalhes
+  });
+
+  await registrar({
+    eventoId: evento.id,
+    userId: req.userId,
+    tipo: "gasto_criado",
+    texto: `lançou "${gasto.descricao}" de ${reais(gasto.valorCentavos)}, pago por ${gasto.pagoPor.nome}`
   });
 
   return res.status(201).json(serializarGasto(gasto));
@@ -108,6 +116,16 @@ export async function updateGasto(req, res) {
       include: incluirDetalhes
     })
   ]);
+
+  const mudancas = mudancasDoGasto(existente, gasto, { [gasto.pagoPorId]: gasto.pagoPor.nome });
+  if (mudancas.length) {
+    await registrar({
+      eventoId: gasto.eventoId,
+      userId: req.userId,
+      tipo: "gasto_editado",
+      texto: `editou "${existente.descricao}": ${mudancas.join(", ")}`
+    });
+  }
 
   return res.json(serializarGasto(gasto));
 }
@@ -133,6 +151,12 @@ export async function deleteGasto(req, res) {
   }
 
   await prisma.gasto.delete({ where: { id: gasto.id } });
+  await registrar({
+    eventoId: gasto.eventoId,
+    userId: req.userId,
+    tipo: "gasto_excluido",
+    texto: `excluiu "${gasto.descricao}" de ${reais(gasto.valorCentavos)}`
+  });
 
   return res.status(204).send();
 }

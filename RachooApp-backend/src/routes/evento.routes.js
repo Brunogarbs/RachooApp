@@ -11,6 +11,7 @@ import {
   enviarFotoEvento,
   apagarFotoEvento,
   verFotoEvento,
+  verHistorico,
   FOTO_MAXIMA
 } from "../controllers/evento.controller.js";
 
@@ -26,6 +27,7 @@ router.put("/:id", updateEvento);
 router.delete("/:id", deleteEvento);
 router.post("/:id/convite/novo", novoLinkConvite);
 router.get("/:id/foto", verFotoEvento);
+router.get("/:id/historico", verHistorico);
 router.put("/:id/foto", express.raw({ type: () => true, limit: FOTO_MAXIMA }), enviarFotoEvento);
 router.delete("/:id/foto", apagarFotoEvento);
 

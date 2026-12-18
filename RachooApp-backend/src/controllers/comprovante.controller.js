@@ -2,6 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { buscarAcessoEvento } from "../utils/acesso.js";
 import { HttpError } from "../utils/http.js";
 import { resumoComprovante } from "../utils/serializar.js";
+import { registrar } from "../services/historico.service.js";
 
 export const TAMANHO_MAXIMO = 3 * 1024 * 1024; // 3 MB
 const MAXIMO_POR_ITEM = 5;
@@ -92,6 +93,12 @@ export async function enviarComprovante(req, res) {
       enviadoPorId: req.userId
     },
     ...resumoComprovante
+  });
+  await registrar({
+    eventoId: alvo.eventoId,
+    userId: req.userId,
+    tipo: "comprovante",
+    texto: alvo.gasto ? `anexou um comprovante em "${alvo.gasto.descricao}"` : "anexou um comprovante a um pagamento"
   });
 
   return res.status(201).json(comprovante);

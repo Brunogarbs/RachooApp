@@ -2449,3 +2449,77 @@ textarea:focus {
 .categoria-pct {
   margin-left: 6px;
 }
+
+/* histórico do evento */
+.historico-dia + .historico-dia {
+  margin-top: 18px;
+}
+
+.historico-dia-titulo {
+  margin: 0 0 8px;
+  color: var(--tinta-suave);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.historico-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historico-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+/* linha do tempo ligando os ícones */
+.historico-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: 2px;
+  left: 14.5px;
+  width: 1px;
+  background: var(--linha);
+}
+
+.historico-icone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--caneta-clara);
+  color: var(--caneta);
+}
+
+.historico-item.alerta .historico-icone {
+  background: var(--deve-clara);
+  color: var(--deve);
+}
+
+.historico-texto {
+  margin: 0;
+  padding-top: 5px;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.historico-texto time {
+  display: block;
+  margin-top: 2px;
+}
+
+.historico-vazio {
+  margin: 8px 0 16px;
+}
+
+.historico-mais {
+  width: 100%;
+  margin-top: 4px;
+}

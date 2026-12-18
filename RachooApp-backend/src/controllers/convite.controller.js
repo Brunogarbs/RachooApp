@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { codigoConviteValido } from "../utils/verificacao.js";
 import { HttpError, filtroEmail } from "../utils/http.js";
+import { registrar } from "../services/historico.service.js";
 
 async function buscarPorCodigo(codigo) {
   const evento = codigoConviteValido(codigo)
@@ -77,11 +78,13 @@ export async function entrarPeloConvite(req, res) {
     if (count === 0) {
       return res.status(409).json({ error: "Essa pessoa já entrou no evento. Escolha outra ou entre como nova." });
     }
+    await registrar({ eventoId: evento.id, userId: user.id, tipo: "pessoa_entrou", texto: "entrou no evento pelo link" });
     return pronto();
   }
 
   await prisma.pessoa.create({
     data: { nome: user.nome, email: user.email, eventoId: evento.id, userId: user.id }
   });
+  await registrar({ eventoId: evento.id, userId: user.id, tipo: "pessoa_entrou", texto: "entrou no evento pelo link" });
   return pronto();
 }
