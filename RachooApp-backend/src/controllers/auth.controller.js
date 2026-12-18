@@ -246,6 +246,7 @@ export async function redefinirSenha(req, res) {
       verificacaoExpiraEm: null
     }
   });
+  await prisma.pushInscricao.deleteMany({ where: { userId: user.id } });
 
   await vincularPessoas(atualizado);
 
@@ -293,6 +294,7 @@ export async function entrarComGoogle(req, res) {
         })
       }
     });
+    if (!user.emailVerificadoEm) await prisma.pushInscricao.deleteMany({ where: { userId: user.id } });
   } else if (user.googleId !== google.googleId) {
     return res.status(409).json({ error: "Este email já está ligado a outra conta Google" });
   }

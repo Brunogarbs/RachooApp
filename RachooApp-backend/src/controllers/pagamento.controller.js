@@ -53,17 +53,20 @@ export async function createPagamento(req, res) {
 
   const pagamento = await prisma.pagamento.create({
     data: { eventoId: acesso.evento.id, deId, paraId, valorCentavos: centavos },
-    include: { de: { select: { id: true, nome: true } }, para: { select: { id: true, nome: true } } }
+    include: { de: { select: { id: true, nome: true, userId: true } }, para: { select: { id: true, nome: true, userId: true } } }
   });
 
   await registrar({
     eventoId: acesso.evento.id,
     userId: req.userId,
     tipo: "pagamento_registrado",
-    texto: `registrou que ${pagamento.de.nome} pagou ${reais(centavos)} a ${pagamento.para.nome}`
+    texto: `registrou que ${pagamento.de.nome} pagou ${reais(centavos)} a ${pagamento.para.nome}`,
+    avisar: [pagamento.de.userId, pagamento.para.userId],
+    tag: `pagamento-${pagamento.id}`
   });
 
-  return res.status(201).json(serializarPagamento(pagamento));
+  const pessoa = ({ id, nome }) => ({ id, nome });
+  return res.status(201).json(serializarPagamento({ ...pagamento, de: pessoa(pagamento.de), para: pessoa(pagamento.para) }));
 }
 
 // Desfazer pagamento

@@ -11,6 +11,7 @@ import {
 } from "../services/convite.service.js";
 import { calcularDivisaoFinal } from "../services/divisao.service.js";
 import { registrar } from "../services/historico.service.js";
+import { notificar } from "../services/push.service.js";
 
 // Histórico: mudança de nome e de chave PIX (a de PIX importa para a
 // confiança do grupo: todos veem quem trocou a chave de quem).
@@ -23,7 +24,8 @@ async function registrarMudancasPessoa(antes, depois, userId) {
     const propria = antes.userId === userId;
     const acao = depois.pixChave ? (propria ? "atualizou a chave PIX" : `mudou a chave PIX de ${depois.nome}`)
       : (propria ? "removeu a chave PIX" : `removeu a chave PIX de ${depois.nome}`);
-    await registrar({ eventoId, userId, tipo: "pix_alterado", texto: acao });
+    // Quem teve a chave trocada por outra pessoa fica sabendo na hora
+    await registrar({ eventoId, userId, tipo: "pix_alterado", texto: acao, avisar: propria ? null : [antes.userId] });
   }
 }
 
@@ -293,6 +295,14 @@ export async function enviarLembretePagamento(req, res) {
   });
   if (!enviado) {
     return res.status(502).json({ error: "Não foi possível enviar o email agora. Tente de novo daqui a pouco." });
+  }
+  if (pessoa.userId) {
+    void notificar([pessoa.userId], {
+      titulo: acesso.evento.nome,
+      corpo: `${quemLembra.nome} lembrou: você tem ${formatarCentavos(totalCentavos)} para pagar`,
+      url: `/eventos/${acesso.evento.id}`,
+      tag: `lembrete-${pessoa.id}`
+    });
   }
   return res.json({ enviado: true });
 }

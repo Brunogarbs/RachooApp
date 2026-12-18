@@ -92,7 +92,10 @@ export async function createGasto(req, res) {
     eventoId: evento.id,
     userId: req.userId,
     tipo: "gasto_criado",
-    texto: `lançou "${gasto.descricao}" de ${reais(gasto.valorCentavos)}, pago por ${gasto.pagoPor.nome}`
+    texto: `lançou "${gasto.descricao}" de ${reais(gasto.valorCentavos)}, pago por ${gasto.pagoPor.nome}`,
+    avisar: "evento",
+    url: `/eventos/${evento.id}?aba=gastos`,
+    tag: `gasto-${gasto.id}`
   });
 
   return res.status(201).json(serializarGasto(gasto));

@@ -1,5 +1,6 @@
 import { createContext, useState } from "react";
 import api from "../api/api";
+import { desligarPush } from "../utils/push";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
@@ -72,6 +73,8 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    // Este aparelho para de receber notificações da conta
+    void desligarPush(localStorage.getItem("token"));
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     setUser(null);

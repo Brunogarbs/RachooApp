@@ -14,6 +14,7 @@ import meRoutes from "./routes/me.routes.js";
 import pagamentoRoutes from "./routes/pagamento.routes.js";
 import conviteRoutes from "./routes/convite.routes.js";
 import comprovanteRoutes from "./routes/comprovante.routes.js";
+import pushRoutes from "./routes/push.routes.js";
 import { limiteAuth, limiteGeral } from "./middlewares/limites.js";
 
 const app = express();
@@ -43,6 +44,7 @@ app.use("/me", meRoutes);
 app.use("/pagamentos", pagamentoRoutes);
 app.use("/convites", conviteRoutes);
 app.use("/comprovantes", comprovanteRoutes);
+app.use("/push", pushRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Rota não encontrada" });
