@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { ouvirPendentes } from "../api/api";
+import { Simbolo } from "./Marca";
 
 const ESPERA_MS = 3500;
 
@@ -31,7 +32,7 @@ export default function Acordando() {
 
   return (
     <div className="acordando" role="status">
-      <span className="moeda moeda-girando" aria-hidden="true">R$</span>
+      <span className="acordando-logo"><Simbolo className="simbolo-girando" /></span>
       <span>
         <strong>Acordando o servidor…</strong>
         <br />

@@ -11,6 +11,7 @@ import EventoDashboard from "./pages/EventoDashboard";
 import Conta from "./pages/Conta";
 import MeusDados from "./pages/MeusDados";
 import ComoFunciona from "./pages/ComoFunciona";
+import Apresentacao from "./pages/Apresentacao";
 import { Privacidade, Termos } from "./pages/Legal";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Acordando from "./components/Acordando";
@@ -24,7 +25,7 @@ export default function App() {
         <BrowserRouter>
           <TemaFlutuante />
           <Routes>
-            <Route path="/" element={<Navigate to="/eventos" replace />} />
+            <Route path="/" element={<Apresentacao />} />
             <Route path="/login" element={<Login />} />
             <Route path="/confirmar-email" element={<ConfirmarEmail />} />
             <Route path="/redefinir-senha" element={<RedefinirSenha />} />
