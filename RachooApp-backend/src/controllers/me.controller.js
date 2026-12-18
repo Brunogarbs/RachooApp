@@ -3,18 +3,20 @@ import { emailValido, erroSenha, normalizarEmail, texto } from "../utils/http.js
 import { buscarUsuarioConfirmado } from "../services/convite.service.js";
 import { prisma } from "../lib/prisma.js";
 import { respostaAuth } from "./auth.controller.js";
+import { verificarTokenGoogle } from "../lib/google.js";
 
 export async function me(req, res) {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
-    select: { id: true, nome: true, email: true }
+    select: { id: true, nome: true, email: true, senha: true, googleId: true }
   });
 
   if (!user) {
     return res.status(404).json({ error: "Usuário não encontrado" });
   }
 
-  return res.json(user);
+  const { senha, googleId, ...dados } = user;
+  return res.json({ ...dados, temSenha: Boolean(senha), temGoogle: Boolean(googleId) });
 }
 
 // Busca por email ao adicionar alguém num evento: diz se já tem conta
@@ -55,6 +57,9 @@ export async function trocarSenha(req, res) {
     return res.status(400).json({ error: erroSenha(novaSenha) });
   }
   const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (user && !user.senha) {
+    return res.status(400).json({ error: "Você ainda não tem senha. Use \"Criar senha\" para receber o link por email." });
+  }
   if (!user || !(await bcrypt.compare(senhaAtual, user.senha))) {
     return res.status(400).json({ error: "Senha atual incorreta" });
   }
@@ -77,17 +82,35 @@ export async function sairDeTodos(req, res) {
   return res.status(204).send();
 }
 
-// Excluir a conta (pede a senha). Os eventos que a pessoa organiza são
-// apagados; nos eventos dos outros ela continua como participante, só que
-// sem conta vinculada (o acerto não muda).
+// Quem entra só pelo Google confirma entrando de novo pelo Google: o token
+// precisa ser desta conta e recente
+const GOOGLE_RECENTE_MS = 10 * 60 * 1000;
+
+async function confirmouPeloGoogle(user, credencial) {
+  if (!user.googleId || !credencial) return false;
+  const google = await verificarTokenGoogle(credencial);
+  return google.googleId === user.googleId && Date.now() - google.emitidoEm < GOOGLE_RECENTE_MS;
+}
+
+// Excluir a conta (pede a senha, ou o Google para quem não tem senha). Os
+// eventos que a pessoa organiza são apagados; nos eventos dos outros ela
+// continua como participante, só que sem conta vinculada (o acerto não muda).
 export async function excluirConta(req, res) {
   const senha = req.body?.senha;
-  if (typeof senha !== "string" || !senha) {
-    return res.status(400).json({ error: "Digite sua senha para confirmar" });
-  }
   const user = await prisma.user.findUnique({ where: { id: req.userId } });
-  if (!user || !(await bcrypt.compare(senha, user.senha))) {
-    return res.status(400).json({ error: "Senha incorreta" });
+  if (!user) {
+    return res.status(404).json({ error: "Usuário não encontrado" });
+  }
+
+  if (user.senha) {
+    if (typeof senha !== "string" || !senha) {
+      return res.status(400).json({ error: "Digite sua senha para confirmar" });
+    }
+    if (!(await bcrypt.compare(senha, user.senha))) {
+      return res.status(400).json({ error: "Senha incorreta" });
+    }
+  } else if (!(await confirmouPeloGoogle(user, req.body?.credencialGoogle))) {
+    return res.status(400).json({ error: "Confirme com sua conta Google para excluir" });
   }
 
   await prisma.$transaction([

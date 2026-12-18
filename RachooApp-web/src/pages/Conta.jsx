@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { AuthContext } from "../contexts/AuthContext";
@@ -10,9 +10,10 @@ import { SeletorTema } from "../components/MenuLateral";
 import Folha from "../components/Folha";
 import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
+import BotaoGoogle from "../components/BotaoGoogle";
 
 export default function Conta() {
-  const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, logout } = useContext(AuthContext);
+  const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, esqueciSenha, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const avisar = useAviso();
 
@@ -26,6 +27,24 @@ export default function Conta() {
   const [senhaExcluir, setSenhaExcluir] = useState("");
   const [confirmaExcluir, setConfirmaExcluir] = useState(false);
   const [apagando, setApagando] = useState(false);
+  // { temSenha, temGoogle }: quem entra só pelo Google não tem senha
+  const [acesso, setAcesso] = useState(null);
+  const [credencialGoogle, setCredencialGoogle] = useState(null);
+  const [linkSenhaEnviado, setLinkSenhaEnviado] = useState(false);
+  const semSenha = acesso?.temSenha === false;
+
+  useEffect(() => {
+    api.get("/me").then(({ data }) => setAcesso(data)).catch(() => {});
+  }, []);
+
+  async function criarSenha() {
+    try {
+      await esqueciSenha(user.email);
+      setLinkSenhaEnviado(true);
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    }
+  }
 
   async function salvarNome(e) {
     e.preventDefault();
@@ -61,7 +80,7 @@ export default function Conta() {
     e.preventDefault();
     setApagando(true);
     try {
-      await api.delete("/me", { data: { senha: senhaExcluir } });
+      await api.delete("/me", { data: semSenha ? { credencialGoogle } : { senha: senhaExcluir } });
       logout();
       navigate("/login", { replace: true });
     } catch (err) {
@@ -111,6 +130,22 @@ export default function Conta() {
         </form>
 
         <h2 className="secao-titulo">Senha</h2>
+        {semSenha ? (
+          <div className="cartao cartao-form">
+            <p className="entrada-texto" style={{ margin: "0 0 14px" }}>
+              Você entra com o Google. Se quiser entrar também com email e senha, crie uma senha:
+              mandamos um link para <strong>{user?.email}</strong>.
+            </p>
+            {linkSenhaEnviado ? (
+              <p className="suave pequeno" role="status">Link enviado. Ele vale por 1 hora; olhe também no spam.</p>
+            ) : (
+              <button type="button" className="btn btn-largo btn-cinza" onClick={criarSenha}>
+                <Icone nome="cadeado" tamanho={18} />
+                Criar senha
+              </button>
+            )}
+          </div>
+        ) : (
         <form className="cartao cartao-form" onSubmit={trocarSenha}>
           <CampoSenha rotulo="Senha atual" valor={senhaAtual} onChange={setSenhaAtual} />
           <CamposSenhaNova
@@ -125,6 +160,7 @@ export default function Conta() {
             {salvandoSenha ? "Trocando…" : "Trocar senha"}
           </button>
         </form>
+        )}
 
         <h2 className="secao-titulo">Aparência</h2>
         <div className="cartao cartao-form">
@@ -152,12 +188,23 @@ export default function Conta() {
                 com gastos, pagamentos e comprovantes. Nos eventos dos outros, você continua na conta deles,
                 só que sem acesso.
               </p>
-              <CampoSenha rotulo="Digite sua senha para confirmar" valor={senhaExcluir} onChange={setSenhaExcluir} autoFocus />
+              {semSenha ? (
+                credencialGoogle ? (
+                  <p className="aviso-google-ok" role="status"><Icone nome="certo" tamanho={16} /> Conta Google confirmada</p>
+                ) : (
+                  <>
+                    <p className="suave pequeno" style={{ margin: "0 0 10px" }}>Confirme que é você entrando com o Google:</p>
+                    <BotaoGoogle onCredencial={setCredencialGoogle} texto="continue_with" />
+                  </>
+                )
+              ) : (
+                <CampoSenha rotulo="Digite sua senha para confirmar" valor={senhaExcluir} onChange={setSenhaExcluir} autoFocus />
+              )}
               <label className="opcao pequeno" style={{ marginBottom: 16 }}>
                 <input type="checkbox" checked={confirmaExcluir} onChange={e => setConfirmaExcluir(e.target.checked)} />
                 <span>Entendi que vou perder o acesso e os eventos que organizo</span>
               </label>
-              <button className="btn btn-largo btn-perigo" disabled={apagando || !senhaExcluir || !confirmaExcluir}>
+              <button className="btn btn-largo btn-perigo" disabled={apagando || !(semSenha ? credencialGoogle : senhaExcluir) || !confirmaExcluir}>
                 {apagando ? "Excluindo…" : "Excluir conta para sempre"}
               </button>
             </form>

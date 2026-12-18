@@ -11,7 +11,10 @@ model User {
   id    String @id @default(uuid())
   nome  String
   email String @unique
-  senha String
+  // Vazia em quem só entra pelo Google (pode criar uma pelo "esqueci minha senha")
+  senha String?
+  // "sub" da conta Google vinculada
+  googleId String? @unique
 
   // Conta só fica ativa depois de confirmar o email pelo link
   emailVerificadoEm    DateTime?

@@ -26,6 +26,13 @@ export function AuthProvider({ children }) {
     salvarSessao(data);
   }
 
+  // Login (ou cadastro) com o Google: credencial = ID token do botão
+  async function entrarComGoogle(credencial, convite) {
+    const { data } = await api.post("/auth/google", { credencial, convite: convite || undefined });
+    salvarSessao(data);
+    return data;
+  }
+
   // A conta só entra depois de confirmar o email: devolve { email, emailEnviado }
   // convite: código do link de convite que trouxe a pessoa (opcional)
   async function register(nome, email, senha, convite) {
@@ -71,7 +78,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, trocarSenha, atualizarUsuario, logout }}>
+    <AuthContext.Provider value={{ user, login, entrarComGoogle, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, trocarSenha, atualizarUsuario, logout }}>
       {children}
     </AuthContext.Provider>
   );

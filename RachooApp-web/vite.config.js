@@ -20,6 +20,8 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react()],
     define: {
       __API_URL__: JSON.stringify(apiUrl || 'http://localhost:3333'),
+      // Client ID do login com Google (público). Vazio: o botão não aparece.
+      __GOOGLE_CLIENT_ID__: JSON.stringify((env.GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID || '').trim()),
     },
   }
 })

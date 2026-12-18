@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma.js";
 import { assinarToken } from "../middlewares/auth.middleware.js";
+import { verificarTokenGoogle } from "../lib/google.js";
 import { emailDeConfirmacao, emailDeRedefinicao, enviarEmail, urlDoApp } from "../lib/email.js";
 import { codigoConviteValido, gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
 import { emailValido, filtroEmail, normalizarEmail, texto, erroSenha } from "../utils/http.js";
@@ -150,7 +151,7 @@ export async function confirmarEmail(req, res) {
     });
   }
 
-  if (!(await bcrypt.compare(senha, user.senha))) {
+  if (!(await bcrypt.compare(senha, user.senha ?? HASH_FALSO))) {
     return res.status(401).json({ error: "Senha incorreta" });
   }
 
@@ -249,4 +250,54 @@ export async function redefinirSenha(req, res) {
   await vincularPessoas(atualizado);
 
   return res.json(respostaAuth(atualizado));
+}
+
+// Entrar (ou criar a conta) com o Google. O Google já confirmou o email, então
+// a conta sai confirmada. convite: código do link que trouxe a pessoa (o site
+// leva de volta para ele).
+export async function entrarComGoogle(req, res) {
+  const google = await verificarTokenGoogle(req.body?.credencial);
+  const email = normalizarEmail(google.email);
+
+  let user = await prisma.user.findUnique({ where: { googleId: google.googleId } })
+    ?? await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
+  let novo = false;
+
+  if (!user) {
+    novo = true;
+    user = await prisma.user.create({
+      data: {
+        nome: google.nome || email.split("@")[0],
+        email,
+        senha: null,
+        googleId: google.googleId,
+        emailVerificadoEm: new Date()
+      }
+    });
+  } else if (!user.googleId || !user.emailVerificadoEm) {
+    if (user.googleId && user.googleId !== google.googleId) {
+      return res.status(409).json({ error: "Este email já está ligado a outra conta Google" });
+    }
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        googleId: google.googleId,
+        // Conta nunca confirmada: a senha foi criada por quem não provou ser
+        // dono do email (pode ser outra pessoa). Ela deixa de valer.
+        ...(!user.emailVerificadoEm && {
+          senha: null,
+          emailVerificadoEm: new Date(),
+          verificacaoTokenHash: null,
+          verificacaoExpiraEm: null,
+          tokenVersao: { increment: 1 }
+        })
+      }
+    });
+  } else if (user.googleId !== google.googleId) {
+    return res.status(409).json({ error: "Este email já está ligado a outra conta Google" });
+  }
+
+  await vincularPessoas(user);
+
+  return res.json({ ...respostaAuth(user), novo });
 }
