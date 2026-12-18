@@ -1,11 +1,15 @@
 /*
-  Apresentação (página inicial pública). Sempre no azul escuro da marca,
-  independente do tema do app. O momento principal: a comanda que sai da
+  Apresentação (página inicial pública). Escura (azul #0F172A) ou clara
+  (branco), seguindo o tema escolhido. O momento principal: a comanda que sai da
   "impressora" e mostra quem paga quem.
 */
 
 .corpo-apresentacao {
   background: #0f172a;
+}
+
+:root[data-tema="claro"] .corpo-apresentacao {
+  background: #ffffff;
 }
 
 .apresentacao {
@@ -19,11 +23,17 @@
   --ap-dourado: #f5be45;
   --marca-cor: #ffffff;
   --dourado: #f5be45;
+  --ap-brilho: rgb(35 64 216 / 0.35);
+  --ap-topo-fundo: rgb(15 23 42 / 0.82);
+  --ap-contorno: rgb(255 255 255 / 0.5);
+  --ap-forte: #ffffff;
+  --ap-sobre-forte: #0f172a;
 
+  color-scheme: dark;
   min-height: 100dvh;
   overflow-x: clip;
   background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(35 64 216 / 0.35), transparent 60%),
+    radial-gradient(60rem 40rem at 85% -10%, var(--ap-brilho), transparent 60%),
     var(--ap-fundo);
   color: var(--ap-texto);
   font-family: var(--fonte);
@@ -56,7 +66,7 @@
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: rgb(15 23 42 / 0.82);
+  background: var(--ap-topo-fundo);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
   border-bottom: 1px solid var(--ap-linha);
@@ -67,9 +77,9 @@
   align-items: center;
   min-height: 40px;
   padding: 0 20px;
-  border: 1.5px solid rgb(255 255 255 / 0.5);
+  border: 1.5px solid var(--ap-contorno);
   border-radius: 999px;
-  color: #fff;
+  color: var(--ap-forte);
   font-weight: 650;
   text-decoration: none;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -77,9 +87,88 @@
 
 .ap-entrar:hover,
 .ap-entrar:focus-visible {
-  background: #fff;
-  border-color: #fff;
-  color: var(--ap-fundo);
+  background: var(--ap-forte);
+  border-color: var(--ap-forte);
+  color: var(--ap-sobre-forte);
+}
+
+/* tema claro: fundo branco, textos no azul escuro */
+:root[data-tema="claro"] .apresentacao {
+  --ap-fundo: #ffffff;
+  --ap-fundo-2: #f3f5fb;
+  --ap-texto: #0f172a;
+  --ap-suave: #556074;
+  --ap-linha: rgb(15 23 42 / 0.1);
+  --ap-brilho: rgb(35 64 216 / 0.12);
+  --ap-topo-fundo: rgb(255 255 255 / 0.85);
+  --ap-contorno: rgb(15 23 42 / 0.3);
+  --ap-forte: #0f172a;
+  --ap-sobre-forte: #ffffff;
+  --marca-cor: #2340d8;
+  color-scheme: light;
+}
+
+:root[data-tema="claro"] .ap-recurso-icone {
+  background: rgb(245 190 69 / 0.2);
+  color: #9a6b00;
+}
+
+:root[data-tema="claro"] .comanda {
+  filter: drop-shadow(0 0 1px rgb(15 23 42 / 0.35)) drop-shadow(0 18px 30px rgb(15 23 42 / 0.2));
+}
+
+.ap-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ap-tema {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ap-forte);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ap-tema:hover {
+  background: var(--ap-linha);
+}
+
+.apresentacao,
+.ap-topo::before,
+.ap-passos li {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* vídeo passo a passo */
+.ap-video {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.ap-video p {
+  margin-top: 12px;
+  max-width: 30em;
+  color: var(--ap-suave);
+  line-height: 1.55;
+}
+
+.ap-video .video-tutorial {
+  max-height: min(78dvh, 640px);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+@media (min-width: 900px) {
+  .ap-video {
+    grid-template-columns: 1fr auto;
+  }
 }
 
 /* ---------- hero ---------- */
@@ -161,10 +250,10 @@
 
 .ap-botao-texto {
   padding: 12px 4px;
-  color: #fff;
+  color: var(--ap-forte);
   font-weight: 650;
   text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-decoration-color: var(--ap-contorno);
   text-underline-offset: 5px;
 }
 
@@ -350,6 +439,7 @@
 }
 
 .ap-secao > h2,
+.ap-video h2,
 .ap-final h2 {
   max-width: 18em;
   font-size: clamp(2rem, 6vw, 3.2rem);
