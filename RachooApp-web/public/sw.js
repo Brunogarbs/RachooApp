@@ -1,4 +1,4 @@
-// Service worker do rachoo: notificações push. Não guarda páginas em cache
+// Service worker do Rachoo App: notificações push. Não guarda páginas em cache
 // (o app sempre carrega a versão mais nova da rede).
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -12,7 +12,7 @@ self.addEventListener("push", evento => {
     dados = { corpo: evento.data?.text() };
   }
   evento.waitUntil(
-    self.registration.showNotification(dados.titulo || "rachoo", {
+    self.registration.showNotification(dados.titulo || "Rachoo App", {
       body: dados.corpo || "",
       icon: "/icon-192.png",
       badge: "/badge-96.png",

@@ -1,6 +1,20 @@
-# RachooApp
+# Rachoo App
 
-App para dividir gastos de eventos (viagens, churrascos etc.) e calcular quem paga quem via PIX.
+**Racha a conta. Acerta no PIX.** App para dividir gastos de eventos (viagens, churrascos etc.) e calcular quem paga quem via PIX.
+
+Site: rachooapp.com.br · Instagram: [@rachooapp](https://instagram.com/rachooapp)
+
+## Identidade
+
+| Cor | HEX | Uso |
+| --- | --- | --- |
+| Azul principal | `#2340D8` | Marca, botões, links |
+| Dourado | `#F5BE45` | Destaques (elo do símbolo, etiquetas, moedas) |
+| Branco | `#FFFFFF` | Fundos |
+| Azul escuro | `#0F172A` | Tema escuro |
+
+- **Bricolage Grotesque**: logo e títulos. **Inter**: interface, textos e valores.
+- Símbolo (dois elos) em `RachooApp-web/src/utils/simbolo.js`, usado pelo componente `Marca`. Ícones do app e favicon em `RachooApp-web/public/`.
 
 - `RachooApp-backend/`: API REST (Express 5 + Prisma + PostgreSQL + JWT)
 - `RachooApp-web/`: frontend (React 19 + Vite + React Router)

@@ -1,5 +1,8 @@
 /*
-  RachooApp: a comanda, com cara de app de iPhone.
+  Rachoo App: a comanda, com cara de app de iPhone.
+  Identidade: azul #2340D8 (marca), dourado #F5BE45 (destaques), branco nos
+  fundos e azul escuro #0F172A no tema escuro. Bricolage Grotesque no logo e
+  nos títulos; Inter na interface, nos textos e nos valores.
   Fundo agrupado, cartões arredondados, barra translúcida no topo e abas no
   rodapé. Os valores continuam em "caneta": azul para o que se paga, vermelho
   para o que se deve, verde para o que se recebe.
@@ -27,11 +30,15 @@
   --veu: rgb(0 0 0 / 0.38);
   --pilula-fundo: #1c1c1e;
   --pilula-texto: #ffffff;
-  /* só para as moedas */
-  --moeda: #e0ac1f;
-  --moeda-escura: #9c7410;
+  --marca-cor: #2340d8;
+  --dourado: #f5be45;
+  --dourado-claro: rgb(245 190 69 / 0.22);
+  --sobre-dourado: #6b4a00;
+  /* moedas */
+  --moeda: #f5be45;
+  --moeda-escura: #b4841c;
 
-  --fonte: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --fonte: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --fonte-destaque: "Bricolage Grotesque Variable", var(--fonte);
 
   /* escala tipográfica (mobile) */
@@ -59,13 +66,13 @@
 }
 
 :root[data-tema="escuro"] {
-  --papel: #000000;
-  --superficie: #1c1c1e;
-  --superficie-2: #2c2c2e;
-  --preenchimento: rgb(118 118 128 / 0.24);
-  --tinta: #f5f5f7;
-  --tinta-suave: #9a9aa1;
-  --linha: rgb(84 84 88 / 0.55);
+  --papel: #0f172a;
+  --superficie: #1b2539;
+  --superficie-2: #263248;
+  --preenchimento: rgb(148 163 184 / 0.18);
+  --tinta: #f1f5f9;
+  --tinta-suave: #97a3b6;
+  --linha: rgb(148 163 184 / 0.22);
   --caneta: #7088ff;
   --caneta-escura: #5a73f0;
   --caneta-clara: rgb(112 136 255 / 0.16);
@@ -74,11 +81,14 @@
   --deve-clara: rgb(255 106 95 / 0.15);
   --recebe: #3cd28e;
   --recebe-clara: rgb(60 210 142 / 0.14);
-  --barra-fundo: rgb(22 22 24 / 0.78);
+  --barra-fundo: rgb(15 23 42 / 0.8);
   --sombra-cartao: none;
-  --veu: rgb(0 0 0 / 0.6);
-  --pilula-fundo: #3a3a3c;
+  --veu: rgb(2 6 23 / 0.62);
+  --pilula-fundo: #334155;
   --pilula-texto: #ffffff;
+  --marca-cor: #ffffff;
+  --dourado-claro: rgb(245 190 69 / 0.16);
+  --sobre-dourado: #f5be45;
 
   color-scheme: dark;
 }
@@ -145,7 +155,8 @@ select {
 }
 
 .valor {
-  font-family: var(--fonte-destaque);
+  font-family: var(--fonte);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   font-weight: 680;
   white-space: nowrap;
@@ -209,14 +220,47 @@ select {
   gap: 2px;
 }
 
+/* logo: símbolo (dois elos) + nome */
 .marca {
-  font-family: var(--fonte-destaque);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: var(--t-lg);
-  letter-spacing: -0.01em;
-  color: var(--caneta);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--marca-cor);
   text-decoration: none;
+}
+
+.simbolo {
+  display: block;
+  flex: none;
+  height: 1.45em;
+  width: auto;
+}
+
+.simbolo-azul {
+  fill: var(--marca-cor);
+}
+
+.simbolo-dourado {
+  fill: var(--dourado);
+}
+
+.marca-nome {
+  font-family: var(--fonte-destaque);
+  font-size: var(--t-lg);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.marca-app {
+  margin-left: 0.18em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.marca .simbolo {
+  height: 26px;
 }
 
 .voltar {
@@ -367,7 +411,8 @@ select {
 }
 
 .cartao-evento-total {
-  font-family: var(--fonte-destaque);
+  font-family: var(--fonte);
+  letter-spacing: -0.02em;
   font-size: var(--t-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1000,7 +1045,8 @@ button.item {
 
 .situacao-valor {
   display: block;
-  font-family: var(--fonte-destaque);
+  font-family: var(--fonte);
+  letter-spacing: -0.02em;
   font-size: var(--t-xxl);
   font-weight: 780;
   font-stretch: 85%;
@@ -1074,8 +1120,8 @@ button.item {
 }
 
 .etiqueta.destaque {
-  background: var(--caneta-clara);
-  color: var(--caneta);
+  background: var(--dourado-claro);
+  color: var(--sobre-dourado);
 }
 
 .vazio {
@@ -1190,7 +1236,8 @@ button.item {
 }
 
 .pagar-valor {
-  font-family: var(--fonte-destaque);
+  font-family: var(--fonte);
+  letter-spacing: -0.02em;
   font-size: var(--t-xl);
   font-weight: 780;
   font-variant-numeric: tabular-nums;
@@ -1330,6 +1377,18 @@ button.item {
   padding: 14px;
   border-radius: var(--raio-cartao);
   background: var(--superficie);
+}
+
+.menu-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -6px;
+  padding: 4px 0;
+  color: var(--tinta-suave);
+  font-size: var(--t-xs);
+  text-decoration: none;
 }
 
 .menu-sair {
@@ -1623,10 +1682,16 @@ button.item {
 }
 
 .entrada .marca {
-  display: block;
-  font-size: 4.5rem;
-  line-height: 0.9;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.entrada .marca .simbolo {
+  height: 52px;
+}
+
+.entrada .marca-nome {
+  font-size: 2.6rem;
 }
 
 .entrada-lema {
@@ -1800,44 +1865,6 @@ button.item {
   font-weight: 600;
 }
 
-/* login: moeda jogada para cima ao lado da marca */
-.entrada-marca {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  margin-bottom: 12px;
-  perspective: 300px;
-}
-
-.entrada-marca .marca {
-  margin-bottom: 0;
-}
-
-.moeda-lancada {
-  width: 46px;
-  height: 46px;
-  font-size: 16px;
-  margin-bottom: 8px;
-  animation: lancar 1.1s cubic-bezier(0.3, 0, 0.4, 1) 0.2s both;
-}
-
-@keyframes lancar {
-  0% {
-    transform: translateY(0) rotateX(0);
-  }
-  45% {
-    transform: translateY(-70px) rotateX(900deg);
-  }
-  80% {
-    transform: translateY(0) rotateX(1440deg);
-  }
-  90% {
-    transform: translateY(-6px) rotateX(1440deg);
-  }
-  100% {
-    transform: translateY(0) rotateX(1440deg);
-  }
-}
 
 /* "Quitado": selo carimbado na situação */
 .selo-quitado {
@@ -2493,7 +2520,8 @@ textarea:focus {
 }
 
 .categoria-linha .valor {
-  font-family: var(--fonte-destaque);
+  font-family: var(--fonte);
+  letter-spacing: -0.02em;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }

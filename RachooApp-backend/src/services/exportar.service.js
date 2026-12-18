@@ -1,7 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { paraReais } from "../utils/dinheiro.js";
 
-// "Baixar meus dados" (LGPD, art. 18): o que o rachoo guarda sobre a conta,
+// "Baixar meus dados" (LGPD, art. 18): o que o Rachoo App guarda sobre a conta,
 // num JSON legível. Só dados da própria pessoa: nomes, emails e chaves PIX
 // de outras pessoas não entram (nem em eventos que ela organiza). Ficam de
 // fora também: hash da senha, tokens e os arquivos dos comprovantes.
@@ -90,7 +90,7 @@ export async function exportarDados(userId) {
 
   return {
     geradoEm: new Date(),
-    sobre: "Dados da sua conta no rachoo. Só os seus: dados de outras pessoas dos eventos não entram. A senha não aparece (guardamos só uma versão embaralhada dela).",
+    sobre: "Dados da sua conta no Rachoo App. Só os seus: dados de outras pessoas dos eventos não entram. A senha não aparece (guardamos só uma versão embaralhada dela).",
     conta: {
       nome: user.nome,
       email: user.email,

@@ -8,7 +8,7 @@ const ATUALIZADO = "18 de dezembro de 2026";
 const CONTATO = __CONTATO_EMAIL__;
 
 function Contato() {
-  return CONTATO ? <a href={`mailto:${CONTATO}`}>{CONTATO}</a> : <>o email de contato do rachoo</>;
+  return CONTATO ? <a href={`mailto:${CONTATO}`}>{CONTATO}</a> : <>o email de contato do Rachoo App</>;
 }
 
 function PaginaLegal({ titulo, children }) {
@@ -32,7 +32,7 @@ export function Privacidade() {
   return (
     <PaginaLegal titulo="Política de privacidade">
       <p>
-        O rachoo ajuda grupos a dividir gastos e acertar as contas pelo PIX. Esta política explica, em linguagem
+        O Rachoo App ajuda grupos a dividir gastos e acertar as contas pelo PIX. Esta política explica, em linguagem
         direta, quais dados guardamos, para quê, com quem eles ficam e como você controla tudo isso, conforme a Lei
         Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
       </p>
@@ -104,7 +104,7 @@ export function Privacidade() {
 
       <h2>Idade</h2>
       <p>
-        O rachoo é só para maiores de 18 anos. No cadastro, você declara ter 18 anos ou mais. Não pedimos data de
+        O Rachoo App é só para maiores de 18 anos. No cadastro, você declara ter 18 anos ou mais. Não pedimos data de
         nascimento para não coletar mais dados do que o necessário. Se soubermos de uma conta de menor de idade, ela
         será encerrada e os dados, apagados.
       </p>
@@ -121,13 +121,13 @@ export function Privacidade() {
 export function Termos() {
   return (
     <PaginaLegal titulo="Termos de uso">
-      <p>Ao criar uma conta ou usar o rachoo, você concorda com estes termos. Leia com atenção: são curtos.</p>
+      <p>Ao criar uma conta ou usar o Rachoo App, você concorda com estes termos. Leia com atenção: são curtos.</p>
 
-      <h2>O que o rachoo é (e o que não é)</h2>
+      <h2>O que o Rachoo App é (e o que não é)</h2>
       <p>
-        O rachoo é uma ferramenta para organizar e dividir gastos entre pessoas. <strong>Ele não é banco nem
+        O Rachoo App é uma ferramenta para organizar e dividir gastos entre pessoas. <strong>Ele não é banco nem
         instituição de pagamento e não movimenta dinheiro.</strong> Os PIX são feitos por você, no app do seu banco.
-        Marcar um pagamento no rachoo é só um registro para o grupo.
+        Marcar um pagamento no Rachoo App é só um registro para o grupo.
       </p>
 
       <h2>Sua conta</h2>
@@ -139,7 +139,7 @@ export function Termos() {
       </ul>
 
       <h2>Uso correto</h2>
-      <p>Não é permitido usar o rachoo para:</p>
+      <p>Não é permitido usar o Rachoo App para:</p>
       <ul>
         <li>enganar pessoas, cobrar valores indevidos ou trocar chaves PIX para desviar pagamentos;</li>
         <li>cadastrar dados de outras pessoas sem que elas saibam ou concordem;</li>
@@ -151,7 +151,7 @@ export function Termos() {
       <p>
         Você é responsável pelos gastos, comprovantes, nomes e chaves PIX que cadastra. <strong>Antes de pagar,
         confira a chave PIX, o nome de quem recebe e o valor no app do banco.</strong> O histórico do evento mostra
-        quem alterou cada coisa, mas o rachoo não garante que as pessoas do grupo paguem o que devem.
+        quem alterou cada coisa, mas o Rachoo App não garante que as pessoas do grupo paguem o que devem.
       </p>
 
       <h2>Cálculos</h2>
@@ -162,7 +162,7 @@ export function Termos() {
 
       <h2>Disponibilidade e mudanças</h2>
       <p>
-        O rachoo é oferecido como está e pode ficar fora do ar às vezes, para manutenção ou por falhas. Podemos
+        O Rachoo App é oferecido como está e pode ficar fora do ar às vezes, para manutenção ou por falhas. Podemos
         melhorar, mudar ou encerrar funções. Se um dia houver recursos pagos, eles serão opcionais, avisados antes e
         só cobrados se você aceitar.
       </p>

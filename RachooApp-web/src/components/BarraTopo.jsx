@@ -5,6 +5,7 @@ import { mudarTema, useTema } from "../utils/tema";
 import Avatar from "./Avatar";
 import Icone from "./Icone";
 import MenuLateral from "./MenuLateral";
+import Marca from "./Marca";
 
 // Barra do topo (translúcida, fixa ao rolar): menu ou voltar à esquerda,
 // troca de tema e avatar à direita.
@@ -27,7 +28,7 @@ export default function BarraTopo({ voltar, rotuloVoltar = "Eventos", children }
               <button type="button" className="botao-icone" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
                 <Icone nome="menu" />
               </button>
-              <Link to="/eventos" className="marca">rachoo</Link>
+              <Marca to="/eventos" />
             </div>
           )}
 

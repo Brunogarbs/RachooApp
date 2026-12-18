@@ -558,7 +558,7 @@ export default function EventoDashboard() {
                     {ehDono && (
                       <p className="suave pequeno">
                         {p.email || "Sem email"}
-                        {p.temConta ? ", com conta no rachoo" : p.email ? ", convidado (ainda sem conta)" : ""}
+                        {p.temConta ? ", com conta no Rachoo App" : p.email ? ", convidado (ainda sem conta)" : ""}
                       </p>
                     )}
                     {p.pixChave && (

@@ -57,7 +57,7 @@ export default function ExplicacaoFolha({ transferencia: t, pessoas, gastos, nom
         {" "}
         {direto
           ? `${nomeDe} participou de gastos que ${objeto} pagou e ainda não acertou essa parte.`
-          : `${nomeDe} ficou devendo no total, e ${objeto} tem a receber. O rachoo liga quem deve a quem tem a receber para todo mundo fazer o menor número de PIX.`}
+          : `${nomeDe} ficou devendo no total, e ${objeto} tem a receber. O Rachoo App liga quem deve a quem tem a receber para todo mundo fazer o menor número de PIX.`}
       </p>
 
       {emComum.length > 0 && (
