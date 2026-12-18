@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../api/api";
 import { useAviso } from "./Aviso";
 import Folha from "./Folha";
+import { formatarChavePix, mascaraDocumento, mascaraTelefone, tipoDoDocumento } from "../utils/pix";
 
 // exemplo e teclado do celular para cada tipo de chave
+// "DOC" junta CPF e CNPJ: o tipo certo sai do que foi digitado
 const PIX_TIPOS = [
-  { value: "CPF", label: "CPF", exemplo: "000.000.000-00", teclado: "numeric" },
+  { value: "DOC", label: "CPF ou CNPJ", exemplo: "000.000.000-00", teclado: "numeric" },
   { value: "EMAIL", label: "Email", exemplo: "nome@email.com", teclado: "email" },
   { value: "TELEFONE", label: "Telefone", exemplo: "(11) 98888-7777", teclado: "tel" },
   { value: "CHAVE_ALEATORIA", label: "Chave aleatória", exemplo: "Cole a chave", teclado: "text" }
@@ -73,9 +75,30 @@ function BuscaPorEmail({ pessoa, onChange }) {
   );
 }
 
+const ehDocumento = tipo => tipo === "CPF" || tipo === "CNPJ";
+
 function CamposPessoa({ pessoa, onChange, buscar = false }) {
   const editar = campo => e => onChange({ ...pessoa, [campo]: e.target.value });
-  const tipoPix = PIX_TIPOS.find(t => t.value === pessoa.pixTipo);
+  const tipoSelecionado = ehDocumento(pessoa.pixTipo) ? "DOC" : pessoa.pixTipo || "";
+  const tipoPix = PIX_TIPOS.find(t => t.value === tipoSelecionado);
+
+  function trocarTipo(e) {
+    const valor = e.target.value;
+    const pixTipo = valor === "DOC" ? tipoDoDocumento(pessoa.pixChave) : valor;
+    // Ao trocar de tipo, a chave antiga quase nunca serve
+    onChange({ ...pessoa, pixTipo, pixChave: "" });
+  }
+
+  function editarChave(e) {
+    const valor = e.target.value;
+    if (ehDocumento(pessoa.pixTipo)) {
+      onChange({ ...pessoa, pixTipo: tipoDoDocumento(valor), pixChave: mascaraDocumento(valor) });
+    } else if (pessoa.pixTipo === "TELEFONE") {
+      onChange({ ...pessoa, pixChave: mascaraTelefone(valor) });
+    } else {
+      onChange({ ...pessoa, pixChave: valor });
+    }
+  }
   return (
     <>
       <div className="campo-linha">
@@ -98,7 +121,7 @@ function CamposPessoa({ pessoa, onChange, buscar = false }) {
       <div className="campo-linha">
         <label className="campo">
           <span>Tipo do PIX</span>
-          <select value={pessoa.pixTipo || ""} onChange={editar("pixTipo")}>
+          <select value={tipoSelecionado} onChange={trocarTipo}>
             <option value="">Escolha</option>
             {PIX_TIPOS.map(t => (
               <option key={t.value} value={t.value}>{t.label}</option>
@@ -109,8 +132,8 @@ function CamposPessoa({ pessoa, onChange, buscar = false }) {
           <span>Chave PIX</span>
           <input
             value={pessoa.pixChave || ""}
-            onChange={editar("pixChave")}
-            placeholder={tipoPix?.exemplo}
+            onChange={editarChave}
+            placeholder={pessoa.pixTipo === "CNPJ" ? "00.000.000/0000-00" : tipoPix?.exemplo}
             inputMode={tipoPix?.teclado}
             autoCapitalize="off"
           />
@@ -315,7 +338,7 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess, onDelete }) {
                     {modo === "edit" && !p.criador && p.userId && <span className="etiqueta recebe">tem conta</span>}
                     {modo === "edit" && p.email && !p.userId && <span className="etiqueta neutra">convidado</span>}
                   </div>
-                  {p.pixChave && <div className="suave pequeno">PIX: {p.pixChave}</div>}
+                  {p.pixChave && <div className="suave pequeno">PIX: {formatarChavePix(p.pixTipo, p.pixChave)}</div>}
                 </div>
                 {modo === "edit" ? (
                   <>
@@ -324,7 +347,7 @@ function EventoFormConteudo({ modo, eventoId, onClose, onSuccess, onDelete }) {
                         Reenviar
                       </button>
                     )}
-                    <button type="button" className="btn-texto" onClick={() => setPessoaEditando(p)}>
+                    <button type="button" className="btn-texto" onClick={() => setPessoaEditando({ ...p, pixChave: formatarChavePix(p.pixTipo, p.pixChave) })}>
                       Editar
                     </button>
                     <button type="button" className="btn-texto perigo" onClick={() => removerPessoa(p)}>

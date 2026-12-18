@@ -1,6 +1,6 @@
 import { emailValido } from "./http.js";
 
-export const PIX_TIPOS = ["CPF", "EMAIL", "TELEFONE", "CHAVE_ALEATORIA"];
+export const PIX_TIPOS = ["CPF", "CNPJ", "EMAIL", "TELEFONE", "CHAVE_ALEATORIA"];
 
 const apenasDigitos = valor => valor.replace(/\D/g, "");
 
@@ -14,6 +14,20 @@ function cpfValido(cpf) {
   return digito(9) === Number(cpf[9]) && digito(10) === Number(cpf[10]);
 }
 
+// CNPJ numérico ou alfanumérico (Receita, a partir de jul/2026): 12
+// caracteres A-Z/0-9 + 2 dígitos verificadores. Cada caractere vale
+// (código ASCII - 48), o que mantém o cálculo antigo para os números.
+export function cnpjValido(cnpj) {
+  if (!/^[A-Z0-9]{12}\d{2}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const digito = n => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const soma = pesos.reduce((s, peso, i) => s + (cnpj.charCodeAt(i) - 48) * peso, 0);
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  return digito(12) === Number(cnpj[12]) && digito(13) === Number(cnpj[13]);
+}
+
 // Valida a chave conforme o tipo e devolve no formato usado pelo PIX.
 // Retorna { chave } ou { erro }.
 export function normalizarChavePix(tipo, chave) {
@@ -23,6 +37,10 @@ export function normalizarChavePix(tipo, chave) {
     case "CPF": {
       const cpf = apenasDigitos(valor);
       return cpfValido(cpf) ? { chave: cpf } : { erro: "CPF inválido para chave PIX" };
+    }
+    case "CNPJ": {
+      const cnpj = valor.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return cnpjValido(cnpj) ? { chave: cnpj } : { erro: "CNPJ inválido para chave PIX" };
     }
     case "EMAIL": {
       const email = valor.toLowerCase();

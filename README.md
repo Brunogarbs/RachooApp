@@ -138,7 +138,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
 Valores em dinheiro são guardados no banco em **centavos** (`valorCentavos`, inteiro); a API recebe e devolve `valor` em reais.
 
-`pixTipo`: `CPF`, `EMAIL`, `TELEFONE` ou `CHAVE_ALEATORIA`.
+`pixTipo`: `CPF`, `CNPJ` (inclusive o alfanumérico), `EMAIL`, `TELEFONE` ou `CHAVE_ALEATORIA`. A chave pode vir com ou sem máscara; a API guarda só os caracteres.
 
 ### Divisão de gastos (`tipoDivisao`)
 
