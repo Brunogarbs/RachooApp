@@ -5,7 +5,7 @@ import { mensagemErro } from "../api/api";
 // A API manda no máximo um email por minuto para cada conta
 const INTERVALO = 60;
 
-export default function ReenviarConfirmacao({ email, esperarAntes = true }) {
+export default function ReenviarConfirmacao({ email, convite, esperarAntes = true }) {
   const { reenviarConfirmacao } = useContext(AuthContext);
   const [falta, setFalta] = useState(esperarAntes ? INTERVALO : 0);
   const [enviando, setEnviando] = useState(false);
@@ -23,7 +23,7 @@ export default function ReenviarConfirmacao({ email, esperarAntes = true }) {
     setErro("");
     setMensagem("");
     try {
-      await reenviarConfirmacao(email);
+      await reenviarConfirmacao(email, convite);
       setMensagem("Enviamos um novo link.");
       setFalta(INTERVALO);
     } catch (err) {

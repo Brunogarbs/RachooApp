@@ -1,16 +1,22 @@
 import { useState, useContext } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
 import ReenviarConfirmacao from "../components/ReenviarConfirmacao";
+import { codigoDoVoltar, destinoSeguro } from "../utils/voltar";
 
 export default function Login() {
-  const { login, register } = useContext(AuthContext);
+  const { login, register, esqueciSenha } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // ?voltar=/convite/abc: depois de entrar, volta para o convite
+  const voltar = destinoSeguro(params.get("voltar"));
+  const convite = codigoDoVoltar(voltar);
 
-  const [modo, setModo] = useState("login"); // "login" | "cadastro" | "confira"
+  // "login" | "cadastro" | "confira" | "esqueci" | "esqueci-enviado"
+  const [modo, setModo] = useState(params.get("modo") === "cadastro" ? "cadastro" : "login");
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.get("email") || "");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -19,13 +25,18 @@ export default function Login() {
   // Resposta do cadastro: { email, emailEnviado }
   const [cadastrado, setCadastrado] = useState(null);
 
-
   // Já logado: não mostra a tela de login
   if (localStorage.getItem("token")) {
-    return <Navigate to="/eventos" replace />;
+    return <Navigate to={voltar || "/eventos"} replace />;
   }
 
   const cadastro = modo === "cadastro";
+
+  function irPara(novo) {
+    setModo(novo);
+    setErro("");
+    setNaoConfirmado(false);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -34,13 +45,16 @@ export default function Login() {
     setEnviando(true);
 
     try {
-      if (cadastro) {
-        setCadastrado(await register(nome, email, senha));
+      if (modo === "esqueci") {
+        await esqueciSenha(email);
+        setModo("esqueci-enviado");
+      } else if (cadastro) {
+        setCadastrado(await register(nome, email, senha, convite));
         setSenha("");
         setModo("confira");
       } else {
         await login(email, senha);
-        navigate("/eventos");
+        navigate(voltar || "/eventos");
       }
     } catch (err) {
       setErro(mensagemErro(err));
@@ -48,12 +62,6 @@ export default function Login() {
     } finally {
       setEnviando(false);
     }
-  }
-
-  function alternarModo() {
-    setModo(cadastro ? "login" : "cadastro");
-    setErro("");
-    setNaoConfirmado(false);
   }
 
   if (modo === "confira") {
@@ -72,10 +80,64 @@ export default function Login() {
             {" "}<strong>Confirmar meu email</strong> para ativar sua conta.
           </p>
         )}
-        <ReenviarConfirmacao email={cadastrado?.email} esperarAntes={cadastrado?.emailEnviado !== false} />
+        <ReenviarConfirmacao
+          email={cadastrado?.email}
+          convite={convite}
+          esperarAntes={cadastrado?.emailEnviado !== false}
+        />
         <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
           Já confirmou?{" "}
-          <button type="button" className="btn-texto" onClick={() => setModo("login")}>
+          <button type="button" className="btn-texto" onClick={() => irPara("login")}>
+            Entrar
+          </button>
+        </p>
+      </main>
+    );
+  }
+
+  if (modo === "esqueci-enviado") {
+    return (
+      <main className="pagina entrada">
+        <span className="marca">rachoo</span>
+        <h1 className="entrada-lema">Confira seu email</h1>
+        <p className="entrada-texto">
+          Se houver uma conta com <strong>{email}</strong>, enviamos um link para criar uma nova senha.
+          Ele vale por 1 hora. Olhe também no spam.
+        </p>
+        <button type="button" className="btn btn-largo" onClick={() => irPara("login")}>
+          Voltar para o login
+        </button>
+      </main>
+    );
+  }
+
+  if (modo === "esqueci") {
+    return (
+      <main className="pagina entrada">
+        <span className="marca">rachoo</span>
+        <h1 className="entrada-lema">Esqueci minha senha</h1>
+        <p className="entrada-texto">Digite o email da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
+        <form onSubmit={handleSubmit}>
+          <label className="campo">
+            <span>Email</span>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              autoComplete="email"
+              inputMode="email"
+              autoFocus
+              required
+            />
+          </label>
+          {erro && <p className="erro" role="alert">{erro}</p>}
+          <button type="submit" className="btn btn-largo" disabled={enviando}>
+            Enviar link
+          </button>
+        </form>
+        <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
+          Lembrou?{" "}
+          <button type="button" className="btn-texto" onClick={() => irPara("login")}>
             Entrar
           </button>
         </p>
@@ -89,7 +151,9 @@ export default function Login() {
         <span className="marca">rachoo</span>
         <span className="moeda moeda-lancada" aria-hidden="true">R$</span>
       </div>
-      <p className="entrada-lema">Racha a conta. Acerta no PIX.</p>
+      <p className="entrada-lema">
+        {convite ? "Entre para participar do evento." : "Racha a conta. Acerta no PIX."}
+      </p>
 
       <form onSubmit={handleSubmit}>
         {cadastro && (
@@ -130,11 +194,17 @@ export default function Login() {
         </button>
       </form>
 
-      {naoConfirmado && <ReenviarConfirmacao email={email} esperarAntes={false} />}
+      {!cadastro && (
+        <button type="button" className="btn-texto esqueci" onClick={() => irPara("esqueci")}>
+          Esqueci minha senha
+        </button>
+      )}
+
+      {naoConfirmado && <ReenviarConfirmacao email={email} convite={convite} esperarAntes={false} />}
 
       <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
         {cadastro ? "Já tem conta?" : "Primeira vez por aqui?"}{" "}
-        <button type="button" className="btn-texto" onClick={alternarModo}>
+        <button type="button" className="btn-texto" onClick={() => irPara(cadastro ? "login" : "cadastro")}>
           {cadastro ? "Entrar" : "Criar conta"}
         </button>
       </p>

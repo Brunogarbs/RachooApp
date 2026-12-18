@@ -6,7 +6,8 @@ import {
   getEventoById,
   updateEvento,
   deleteEvento,
-  createExemplos
+  createExemplos,
+  novoLinkConvite
 } from "../controllers/evento.controller.js";
 
 const router = Router();
@@ -19,5 +20,6 @@ router.get("/", listEventos);
 router.get("/:id", getEventoById);
 router.put("/:id", updateEvento);
 router.delete("/:id", deleteEvento);
+router.post("/:id/convite/novo", novoLinkConvite);
 
 export default router;

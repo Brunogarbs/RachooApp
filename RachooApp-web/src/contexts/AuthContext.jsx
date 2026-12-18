@@ -27,9 +27,19 @@ export function AuthProvider({ children }) {
   }
 
   // A conta só entra depois de confirmar o email: devolve { email, emailEnviado }
-  async function register(nome, email, senha) {
-    const { data } = await api.post("/auth/register", { nome, email, senha });
+  // convite: código do link de convite que trouxe a pessoa (opcional)
+  async function register(nome, email, senha, convite) {
+    const { data } = await api.post("/auth/register", { nome, email, senha, convite: convite || undefined });
     return data;
+  }
+
+  async function esqueciSenha(email) {
+    await api.post("/auth/esqueci-senha", { email });
+  }
+
+  async function redefinirSenha(token, senha) {
+    const { data } = await api.post("/auth/redefinir-senha", { token, senha });
+    salvarSessao(data);
   }
 
   async function confirmarEmail(token, senha) {
@@ -37,8 +47,8 @@ export function AuthProvider({ children }) {
     salvarSessao(data);
   }
 
-  async function reenviarConfirmacao(email) {
-    await api.post("/auth/reenviar-confirmacao", { email });
+  async function reenviarConfirmacao(email, convite) {
+    await api.post("/auth/reenviar-confirmacao", { email, convite: convite || undefined });
   }
 
   function logout() {
@@ -48,7 +58,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, logout }}>
+    <AuthContext.Provider value={{ user, login, register, confirmarEmail, reenviarConfirmacao, esqueciSenha, redefinirSenha, logout }}>
       {children}
     </AuthContext.Provider>
   );
