@@ -23,6 +23,9 @@ model User {
   resetSenhaTokenHash  String?   @unique
   resetSenhaExpiraEm   DateTime?
   resetSenhaEnviadoEm  DateTime?
+  // Sobe ao trocar a senha ou "sair de todos os aparelhos": os tokens
+  // antigos (que levam a versão anterior) deixam de valer
+  tokenVersao          Int       @default(0)
   createdAt            DateTime  @default(now())
 
   eventos Evento[]

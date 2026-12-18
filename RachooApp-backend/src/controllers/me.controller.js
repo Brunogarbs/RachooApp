@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { emailValido, erroSenha, normalizarEmail, texto } from "../utils/http.js";
 import { buscarUsuarioConfirmado } from "../services/convite.service.js";
 import { prisma } from "../lib/prisma.js";
+import { respostaAuth } from "./auth.controller.js";
 
 export async function me(req, res) {
   const user = await prisma.user.findUnique({
@@ -57,10 +58,22 @@ export async function trocarSenha(req, res) {
   if (!user || !(await bcrypt.compare(senhaAtual, user.senha))) {
     return res.status(400).json({ error: "Senha atual incorreta" });
   }
-  await prisma.user.update({
+  // Os outros aparelhos saem; este recebe um token novo e continua logado
+  const atualizado = await prisma.user.update({
     where: { id: user.id },
-    data: { senha: await bcrypt.hash(novaSenha, 10), resetSenhaTokenHash: null, resetSenhaExpiraEm: null }
+    data: {
+      senha: await bcrypt.hash(novaSenha, 10),
+      tokenVersao: { increment: 1 },
+      resetSenhaTokenHash: null,
+      resetSenhaExpiraEm: null
+    }
   });
+  return res.json(respostaAuth(atualizado));
+}
+
+// Sair de todos os aparelhos (inclusive este): invalida todos os tokens
+export async function sairDeTodos(req, res) {
+  await prisma.user.update({ where: { id: req.userId }, data: { tokenVersao: { increment: 1 } } });
   return res.status(204).send();
 }
 
