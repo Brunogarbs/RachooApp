@@ -1746,13 +1746,32 @@ button.item {
     0 2px 0 var(--moeda-escura);
 }
 
-.moeda-girando {
-  animation: girar-moeda 1.1s linear infinite;
+/* logo girando enquanto o servidor acorda */
+.acordando-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #2340d8;
 }
 
-@keyframes girar-moeda {
+.acordando-logo .simbolo {
+  height: 20px;
+}
+
+.acordando-logo .simbolo-azul {
+  fill: #ffffff;
+}
+
+.simbolo-girando {
+  animation: girar-logo 1.2s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+}
+
+@keyframes girar-logo {
   to {
-    transform: rotateY(360deg);
+    transform: rotate(360deg);
   }
 }
 

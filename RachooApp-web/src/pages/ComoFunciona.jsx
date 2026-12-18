@@ -21,7 +21,7 @@ const PASSOS = [
   {
     icone: "pagamento",
     titulo: "Acerte as contas",
-    texto: "O Rachoo calcula o menor número de PIX para zerar tudo. Pague pelo QR Code ou pelo PIX copia e cola, já com o valor, e marque como pago com o comprovante."
+    texto: "O Rachoo App calcula o menor número de PIX para zerar tudo. Pague pelo QR Code ou pelo PIX copia e cola, já com o valor, e marque como pago com o comprovante."
   }
 ];
 

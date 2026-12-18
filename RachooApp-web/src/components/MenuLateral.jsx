@@ -28,7 +28,6 @@ export function SeletorTema() {
 const LINKS = [
   { to: "/eventos", icone: "casa", label: "Meus eventos" },
   { to: "/conta", icone: "pessoa", label: "Minha conta" },
-  { to: "/conta#pix", icone: "pagamento", label: "Minha chave PIX" },
   { to: "/como-funciona", icone: "ajuda", label: "Como funciona" }
 ];
 
