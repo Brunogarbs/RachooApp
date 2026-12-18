@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { Link, Navigate } from "react-router-dom";
 import Marca from "../components/Marca";
 import Icone from "../components/Icone";
+import VideoTutorial from "../components/VideoTutorial";
+import { mudarTema, useTema } from "../utils/tema";
 import "./apresentacao.css";
 
 const CONTATO = __CONTATO_EMAIL__;
@@ -91,18 +93,18 @@ function useRevelar() {
   return raiz;
 }
 
-// A apresentação é sempre escura: ajusta a cor da barra do navegador enquanto ela está aberta
-function useBarraEscura() {
+// Cor da barra do navegador igual ao fundo da apresentação (escuro ou branco)
+function useBarraDaApresentacao(tema) {
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const antes = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#0f172a");
+    meta?.setAttribute("content", tema === "escuro" ? "#0f172a" : "#ffffff");
     document.body.classList.add("corpo-apresentacao");
     return () => {
       if (antes) meta?.setAttribute("content", antes);
       document.body.classList.remove("corpo-apresentacao");
     };
-  }, []);
+  }, [tema]);
 }
 
 function Comanda() {
@@ -145,14 +147,25 @@ function Comanda() {
 
 export default function Apresentacao() {
   const raiz = useRevelar();
-  useBarraEscura();
+  const { tema } = useTema();
+  useBarraDaApresentacao(tema);
   if (localStorage.getItem("token")) return <Navigate to="/eventos" replace />;
 
   return (
     <div className="apresentacao" ref={raiz}>
       <header className="ap-topo">
         <Marca />
-        <Link to="/login" className="ap-entrar">Entrar</Link>
+        <div className="ap-topo-acoes">
+          <button
+            type="button"
+            className="ap-tema"
+            onClick={() => mudarTema(tema === "escuro" ? "claro" : "escuro")}
+            aria-label={tema === "escuro" ? "Usar tema claro" : "Usar tema escuro"}
+          >
+            <Icone nome={tema === "escuro" ? "sol" : "lua"} />
+          </button>
+          <Link to="/login" className="ap-entrar">Entrar</Link>
+        </div>
       </header>
 
       <main>
@@ -186,6 +199,16 @@ export default function Apresentacao() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="ap-secao ap-video" aria-labelledby="ap-video">
+          <div className="revelar">
+            <h2 id="ap-video">Veja funcionando</h2>
+            <p>Em menos de um minuto: o evento criado, a galera chamada, os gastos lançados e o PIX pago.</p>
+          </div>
+          <div className="revelar" style={{ "--atraso": "120ms" }}>
+            <VideoTutorial />
+          </div>
         </section>
 
         <section className="ap-secao" aria-labelledby="ap-recursos">
