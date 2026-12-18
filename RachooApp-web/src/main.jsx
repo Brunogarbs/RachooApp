@@ -5,6 +5,7 @@ import "./index.css";
 import "./utils/tema";
 import "./utils/instalar";
 import { registrarServiceWorker } from "./utils/push";
+import { ligarMonitor } from "./utils/monitor";
 import App from "./App.jsx";
 
 createRoot(document.getElementById("root")).render(
@@ -13,4 +14,7 @@ createRoot(document.getElementById("root")).render(
   </StrictMode>
 );
 
-if (import.meta.env.PROD) registrarServiceWorker();
+if (import.meta.env.PROD) {
+  registrarServiceWorker();
+  ligarMonitor();
+}

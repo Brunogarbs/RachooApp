@@ -4,6 +4,7 @@ import { buscarUsuarioConfirmado } from "../services/convite.service.js";
 import { prisma } from "../lib/prisma.js";
 import { respostaAuth } from "./auth.controller.js";
 import { verificarTokenGoogle } from "../lib/google.js";
+import { exportarDados } from "../services/exportar.service.js";
 
 export async function me(req, res) {
   const user = await prisma.user.findUnique({
@@ -124,4 +125,13 @@ export async function excluirConta(req, res) {
   ]);
 
   return res.status(204).send();
+}
+
+// GET /me/dados -> arquivo JSON com tudo o que guardamos da conta
+export async function baixarMeusDados(req, res) {
+  const dados = await exportarDados(req.userId);
+  const dia = new Date().toISOString().slice(0, 10);
+  res.set("Content-Disposition", `attachment; filename="rachoo-meus-dados-${dia}.json"`);
+  res.set("Cache-Control", "no-store");
+  return res.type("application/json").send(JSON.stringify(dados, null, 2));
 }

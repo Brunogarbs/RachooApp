@@ -1,5 +1,5 @@
 import { useState, useContext, useCallback } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
 import ReenviarConfirmacao from "../components/ReenviarConfirmacao";
@@ -234,11 +234,22 @@ export default function Login() {
 
       {naoConfirmado && <ReenviarConfirmacao email={email} convite={convite} esperarAntes={false} />}
 
+      {cadastro && (
+        <p className="suave pequeno aceite-termos">
+          Ao criar a conta, com email ou Google, você concorda com os <Link to="/termos">Termos de uso</Link> e a{" "}
+          <Link to="/privacidade">Política de privacidade</Link>.
+        </p>
+      )}
+
       <p className="suave pequeno" style={{ marginTop: 16, textAlign: "center" }}>
         {cadastro ? "Já tem conta?" : "Primeira vez por aqui?"}{" "}
         <button type="button" className="btn-texto" onClick={() => irPara(cadastro ? "login" : "cadastro")}>
           {cadastro ? "Entrar" : "Criar conta"}
         </button>
+      </p>
+      <p className="links-legais suave pequeno">
+        <Link to="/termos">Termos de uso</Link>
+        <Link to="/privacidade">Privacidade</Link>
       </p>
     </main>
   );

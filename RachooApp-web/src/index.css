@@ -2602,3 +2602,54 @@ textarea:focus {
     transition: none;
   }
 }
+
+/* Termos e Privacidade */
+.legal {
+  max-width: 68ch;
+  line-height: 1.55;
+}
+
+.legal h2 {
+  margin: 28px 0 8px;
+  font-size: var(--t-md);
+}
+
+.legal ul {
+  padding-left: 20px;
+}
+
+.legal li + li {
+  margin-top: 6px;
+}
+
+.legal a,
+.aceite-termos a,
+.links-legais a {
+  color: var(--caneta);
+}
+
+.legal-rodape {
+  margin-top: 32px;
+}
+
+.aceite-termos {
+  margin: 14px 0 0;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.links-legais {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.linha-botao:disabled {
+  opacity: 0.6;
+}
+
+a.linha-botao {
+  color: inherit;
+  text-decoration: none;
+}

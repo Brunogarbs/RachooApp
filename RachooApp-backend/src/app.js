@@ -16,6 +16,7 @@ import conviteRoutes from "./routes/convite.routes.js";
 import comprovanteRoutes from "./routes/comprovante.routes.js";
 import pushRoutes from "./routes/push.routes.js";
 import { limiteAuth, limiteGeral } from "./middlewares/limites.js";
+import { capturarErro } from "./lib/monitor.js";
 
 const app = express();
 
@@ -74,6 +75,7 @@ app.use((err, req, res, next) => {
   }
 
   console.error(err);
+  capturarErro(err, req);
   return res.status(500).json({ error: "Erro interno do servidor" });
 });
 

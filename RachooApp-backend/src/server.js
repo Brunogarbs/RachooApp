@@ -1,4 +1,5 @@
 import "dotenv/config";
+import "./lib/monitor.js";
 import app from "./app.js";
 import { conferirConfiguracaoDeEmail, modoDeEmail } from "./lib/email.js";
 
