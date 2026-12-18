@@ -8,6 +8,7 @@ import { formatarReais } from "../utils/format";
 import ValorAnimado from "../components/ValorAnimado";
 import Carimbo from "../components/Carimbo";
 import ConvidarFolha from "../components/ConvidarFolha";
+import { formatarChavePix } from "../utils/pix";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -54,7 +55,7 @@ function Pix({ pessoa, onCopiar }) {
       <div className="pix-chave">
         <span className="suave">PIX de {pessoa.nome}</span>
         <br />
-        {pessoa.pixChave}
+        {formatarChavePix(pessoa.pixTipo, pessoa.pixChave)}
       </div>
       <button className="btn btn-pequeno btn-secundario" onClick={() => onCopiar(pessoa.pixChave)}>
         Copiar

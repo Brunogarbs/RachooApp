@@ -21,5 +21,14 @@ test("email e chave aleatória", () => {
   const uuid = "123E4567-E89B-12D3-A456-426614174000";
   assert.deepEqual(normalizarChavePix("CHAVE_ALEATORIA", uuid), { chave: uuid.toLowerCase() });
   assert.ok(normalizarChavePix("CHAVE_ALEATORIA", "abc").erro);
-  assert.ok(normalizarChavePix("CNPJ", "x").erro);
+  assert.ok(normalizarChavePix("PIX", "x").erro);
+});
+
+test("CNPJ: numérico e alfanumérico, com máscara", () => {
+  assert.deepEqual(normalizarChavePix("CNPJ", "11.222.333/0001-81"), { chave: "11222333000181" });
+  assert.ok(normalizarChavePix("CNPJ", "11.222.333/0001-82").erro);
+  assert.ok(normalizarChavePix("CNPJ", "00.000.000/0000-00").erro);
+  // exemplo da Receita Federal para o CNPJ alfanumérico
+  assert.deepEqual(normalizarChavePix("CNPJ", "12.abc.345/01de-35"), { chave: "12ABC34501DE35" });
+  assert.ok(normalizarChavePix("CNPJ", "12.ABC.345/01DE-36").erro);
 });
