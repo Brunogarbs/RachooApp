@@ -1,21 +1,55 @@
 import { prisma } from "../lib/prisma.js";
-import { buscarEventoDoUsuario } from "../utils/acesso.js";
+import { buscarAcessoEvento, buscarEventoDoUsuario } from "../utils/acesso.js";
+import { tipoDoArquivo } from "./comprovante.controller.js";
 import { texto } from "../utils/http.js";
 import { criarExemplos } from "../services/exemplos.service.js";
 import { gerarCodigoConvite } from "../utils/verificacao.js";
 import { buscarDadosEvento, calcularSaldos } from "../services/divisao.service.js";
 import { paraReais } from "../utils/dinheiro.js";
 
-// Criar evento
-export async function createEvento(req, res) {
-  const nome = texto(req.body?.nome);
+const ICONE_MAXIMO = 16;
+const DESCRICAO_MAXIMA = 280;
+export const FOTO_MAXIMA = 1024 * 1024; // 1 MB (o app manda reduzida)
 
-  if (!nome) {
-    return res.status(400).json({ error: "Nome do evento é obrigatório" });
+// Lê nome, descrição e ícone do corpo. Retorna { erro } ou { dados }
+function lerEvento(body, parcial = false) {
+  const dados = {};
+  if (!parcial || body?.nome !== undefined) {
+    dados.nome = texto(body?.nome);
+    if (!dados.nome) return { erro: "Nome do evento é obrigatório" };
+    if (dados.nome.length > 80) return { erro: "Nome do evento muito longo" };
+  }
+  if (body?.descricao !== undefined) {
+    dados.descricao = texto(body.descricao) || null;
+    if (dados.descricao && dados.descricao.length > DESCRICAO_MAXIMA) {
+      return { erro: `A descrição pode ter até ${DESCRICAO_MAXIMA} caracteres` };
+    }
+  }
+  if (body?.icone !== undefined) {
+    dados.icone = texto(body.icone) || null;
+    // Só emoji: nada de letra, número ou texto comprido
+    if (dados.icone && (dados.icone.length > ICONE_MAXIMO || /[\p{L}\p{N}<>]/u.test(dados.icone))) {
+      return { erro: "Ícone inválido" };
+    }
+  }
+  return { dados };
+}
+
+// Criar evento. Quem cria já entra como pessoa do evento.
+export async function createEvento(req, res) {
+  const { dados, erro } = lerEvento(req.body);
+  if (erro) {
+    return res.status(400).json({ error: erro });
   }
 
+  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true, email: true } });
   const evento = await prisma.evento.create({
-    data: { nome, userId: req.userId, codigoConvite: gerarCodigoConvite() }
+    data: {
+      ...dados,
+      userId: req.userId,
+      codigoConvite: gerarCodigoConvite(),
+      pessoas: { create: { nome: user.nome, email: user.email, userId: req.userId } }
+    }
   });
 
   return res.status(201).json(evento);
@@ -61,22 +95,65 @@ export async function getEventoById(req, res) {
   return res.json(evento);
 }
 
-// Atualizar evento
+// Atualizar evento (nome, descrição, ícone)
 export async function updateEvento(req, res) {
-  const nome = texto(req.body?.nome);
-
-  if (!nome) {
-    return res.status(400).json({ error: "Nome do evento é obrigatório" });
+  const { dados, erro } = lerEvento(req.body, true);
+  if (erro) {
+    return res.status(400).json({ error: erro });
   }
 
   const evento = await buscarEventoDoUsuario(req.params.id, req.userId);
 
   const eventoAtualizado = await prisma.evento.update({
     where: { id: evento.id },
-    data: { nome }
+    data: dados
   });
 
   return res.json(eventoAtualizado);
+}
+
+// Foto do evento: PUT com o arquivo no corpo (JPG, PNG ou WEBP)
+export async function enviarFotoEvento(req, res) {
+  const evento = await buscarEventoDoUsuario(req.params.id, req.userId);
+  const dados = req.body;
+  const tipo = Buffer.isBuffer(dados) ? tipoDoArquivo(dados) : null;
+  if (!tipo || tipo === "application/pdf") {
+    return res.status(400).json({ error: "Envie uma foto (JPG, PNG ou WEBP)" });
+  }
+  const agora = new Date();
+  await prisma.$transaction([
+    prisma.eventoFoto.upsert({
+      where: { eventoId: evento.id },
+      create: { eventoId: evento.id, tipo, dados },
+      update: { tipo, dados }
+    }),
+    prisma.evento.update({ where: { id: evento.id }, data: { fotoAtualizadaEm: agora } })
+  ]);
+  return res.json({ fotoAtualizadaEm: agora });
+}
+
+export async function apagarFotoEvento(req, res) {
+  const evento = await buscarEventoDoUsuario(req.params.id, req.userId);
+  await prisma.$transaction([
+    prisma.eventoFoto.deleteMany({ where: { eventoId: evento.id } }),
+    prisma.evento.update({ where: { id: evento.id }, data: { fotoAtualizadaEm: null } })
+  ]);
+  return res.status(204).send();
+}
+
+// Qualquer pessoa do evento vê a foto
+export async function verFotoEvento(req, res) {
+  const { evento } = await buscarAcessoEvento(req.params.id, req.userId);
+  const foto = await prisma.eventoFoto.findUnique({ where: { eventoId: evento.id } });
+  if (!foto) {
+    return res.status(404).json({ error: "Evento sem foto" });
+  }
+  res.set({
+    "Content-Type": foto.tipo,
+    "Cache-Control": "private, max-age=86400",
+    "X-Content-Type-Options": "nosniff"
+  });
+  return res.send(Buffer.from(foto.dados));
 }
 
 // Excluir evento (pessoas, gastos e divisões são removidos em cascata)

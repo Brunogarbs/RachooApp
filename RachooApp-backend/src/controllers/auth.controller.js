@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
 import { emailDeConfirmacao, emailDeRedefinicao, enviarEmail, urlDoApp } from "../lib/email.js";
 import { codigoConviteValido, gerarTokenDeVerificacao, hashDoToken } from "../utils/verificacao.js";
-import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
+import { emailValido, filtroEmail, normalizarEmail, texto, erroSenha } from "../utils/http.js";
 
 const HORAS_DO_LINK = 24;
 const MINUTOS_DO_RESET = 60;
@@ -75,8 +75,8 @@ export async function register(req, res) {
   if (!emailValido(email)) {
     return res.status(400).json({ error: "Email inválido" });
   }
-  if (senha.length < 6) {
-    return res.status(400).json({ error: "A senha deve ter pelo menos 6 caracteres" });
+  if (erroSenha(senha)) {
+    return res.status(400).json({ error: erroSenha(senha) });
   }
 
   const senhaHash = await bcrypt.hash(senha, 10);
@@ -218,8 +218,8 @@ export async function redefinirSenha(req, res) {
   if (!token || typeof senha !== "string") {
     return res.status(400).json({ error: "Token e nova senha são obrigatórios" });
   }
-  if (senha.length < 6) {
-    return res.status(400).json({ error: "A senha deve ter pelo menos 6 caracteres" });
+  if (erroSenha(senha)) {
+    return res.status(400).json({ error: erroSenha(senha) });
   }
 
   const user = await prisma.user.findUnique({ where: { resetSenhaTokenHash: hashDoToken(token) } });

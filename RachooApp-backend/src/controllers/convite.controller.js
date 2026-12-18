@@ -18,7 +18,7 @@ async function buscarPorCodigo(codigo) {
 // Público: o que aparece para quem abre o link, antes de entrar
 export async function verConvite(req, res) {
   const evento = await buscarPorCodigo(req.params.codigo);
-  return res.json({ evento: evento.nome, organizador: evento.user.nome });
+  return res.json({ evento: evento.nome, descricao: evento.descricao, icone: evento.icone, organizador: evento.user.nome });
 }
 
 // Logado: já participa? E quais pessoas sem conta a pessoa pode "ser"
@@ -36,7 +36,15 @@ export async function situacaoConvite(req, res) {
     orderBy: { nome: "asc" }
   });
 
-  return res.json({ eventoId: evento.id, evento: evento.nome, organizador: evento.user.nome, jaParticipa, vagas });
+  return res.json({
+    eventoId: evento.id,
+    evento: evento.nome,
+    descricao: evento.descricao,
+    icone: evento.icone,
+    organizador: evento.user.nome,
+    jaParticipa,
+    vagas
+  });
 }
 
 // Entrar no evento pelo link. pessoaId: "sou esta pessoa" (uma das vagas

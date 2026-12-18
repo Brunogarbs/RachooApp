@@ -2,13 +2,42 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../api/api";
 import { useAviso } from "./Aviso";
 import Folha from "./Folha";
+import Icone from "./Icone";
+import CamposPessoa from "./CamposPessoa";
+import { erroPessoa, pessoaVazia } from "../utils/pessoa";
 
-// Link de convite do evento: copiar, compartilhar (WhatsApp etc.) ou trocar.
-// Quem abre o link entra (ou cria conta) e escolhe quem é no evento.
-export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicionarPorEmail }) {
+// Tudo para chamar gente para o evento:
+// - link de convite: copiar, compartilhar (WhatsApp etc.) ou trocar;
+// - adicionar pessoa pelo nome (e email, opcional): com email, vai convite.
+export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicionada }) {
   const avisar = useAviso();
   const [codigo, setCodigo] = useState(null);
   const [trocando, setTrocando] = useState(false);
+  const [novaPessoa, setNovaPessoa] = useState(pessoaVazia);
+  const [adicionando, setAdicionando] = useState(false);
+
+  async function adicionar(e) {
+    e.preventDefault();
+    const erro = erroPessoa(novaPessoa);
+    if (erro) {
+      avisar(erro, "erro");
+      return;
+    }
+    setAdicionando(true);
+    try {
+      const email = novaPessoa.email.trim().toLowerCase();
+      const { data } = await api.post("/pessoas", { ...novaPessoa, email, eventoId });
+      if (data.conviteEnviado === true) avisar(`${data.nome} adicionado. Convite enviado para ${email}`);
+      else if (data.conviteEnviado === false) avisar("Pessoa adicionada, mas o email não saiu agora. Tente reenviar.", "erro");
+      else avisar(`${data.nome} adicionado ao evento`);
+      setNovaPessoa(pessoaVazia);
+      onAdicionada?.();
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    } finally {
+      setAdicionando(false);
+    }
+  }
 
   useEffect(() => {
     api.get(`/eventos/${eventoId}`)
@@ -67,29 +96,33 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
 
       {podeCompartilhar && (
         <button type="button" className="btn btn-largo" onClick={compartilhar} disabled={!link}>
+          <Icone nome="convidar" tamanho={18} />
           Compartilhar link
         </button>
       )}
       <button
         type="button"
-        className={`btn btn-largo ${podeCompartilhar ? "btn-secundario" : ""}`}
+        className={`btn btn-largo ${podeCompartilhar ? "btn-cinza" : ""}`}
         style={{ marginTop: 10 }}
         onClick={copiar}
         disabled={!link}
       >
+        <Icone nome="copiar" tamanho={18} />
         Copiar link
       </button>
 
-      <div className="convite-email">
-        <h3>Convidar por email</h3>
+      <form className="convite-email" onSubmit={adicionar}>
+        <h3>Adicionar pessoa</h3>
         <p className="suave pequeno">
-          Adicione a pessoa com o email dela: quem já tem conta recebe o convite para o evento; quem não tem,
+          Só o nome é obrigatório. Com email, quem já tem conta recebe o aviso do evento; quem não tem,
           um convite para se cadastrar.
         </p>
-        <button type="button" className="btn btn-secundario btn-largo" onClick={onAdicionarPorEmail}>
-          Adicionar pessoa por email
+        <CamposPessoa pessoa={novaPessoa} onChange={setNovaPessoa} buscar />
+        <button type="submit" className="btn btn-cinza btn-largo" disabled={adicionando}>
+          <Icone nome="convidar" tamanho={18} />
+          {adicionando ? "Adicionando…" : "Adicionar ao evento"}
         </button>
-      </div>
+      </form>
 
       <button
         type="button"

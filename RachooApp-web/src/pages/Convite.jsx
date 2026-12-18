@@ -20,10 +20,19 @@ export default function Convite() {
     let ativo = true;
     const rota = logado ? `/convites/${codigo}/situacao` : `/convites/${codigo}`;
     api.get(rota)
-      .then(({ data }) => ativo && setConvite(data))
+      .then(({ data }) => {
+        if (!ativo) return;
+        // Acabou de criar a conta com o email do convite: já está no evento,
+        // então vai direto conferir os dados (nome e PIX)
+        if (data.jaParticipa && params.get("novo") === "1") {
+          navigate(`/eventos/${data.eventoId}/meus-dados?novo=1`, { replace: true });
+          return;
+        }
+        setConvite(data);
+      })
       .catch(err => ativo && setErro(mensagemErro(err, "Não foi possível abrir o convite")));
     return () => { ativo = false; };
-  }, [codigo, logado]);
+  }, [codigo, logado, params, navigate]);
 
   async function entrar() {
     setEntrando(true);
@@ -32,7 +41,7 @@ export default function Convite() {
       const { data } = await api.post(`/convites/${codigo}/entrar`, {
         pessoaId: escolha === "nova" ? undefined : escolha
       });
-      navigate(`/eventos/${data.eventoId}`, { replace: true });
+      navigate(`/eventos/${data.eventoId}/meus-dados?novo=1`, { replace: true });
     } catch (err) {
       setErro(mensagemErro(err));
       setEntrando(false);
@@ -61,8 +70,10 @@ export default function Convite() {
     <main className="pagina entrada">
       <span className="marca">rachoo</span>
       <div className="convite-cartao">
+        {convite.icone && <span className="convite-icone" aria-hidden="true">{convite.icone}</span>}
         <p className="suave">{convite.organizador} chamou você para dividir as contas de</p>
         <h1>{convite.evento}</h1>
+        {convite.descricao && <p className="convite-descricao">{convite.descricao}</p>}
       </div>
 
       {!logado && (

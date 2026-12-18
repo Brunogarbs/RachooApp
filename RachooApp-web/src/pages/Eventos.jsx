@@ -6,6 +6,7 @@ import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
 import BarraTopo from "../components/BarraTopo";
 import Icone from "../components/Icone";
+import EventoAvatar from "../components/EventoAvatar";
 import { formatarReais } from "../utils/format";
 
 function plural(n, um, varios) {
@@ -24,8 +25,10 @@ function CartaoEvento({ evento: ev }) {
     <li>
       <Link className="cartao-evento" to={`/eventos/${ev.id}`}>
         <div className="cartao-evento-topo">
+          <EventoAvatar evento={ev} />
           <div className="item-corpo">
             <h2 className="cartao-evento-nome">{ev.nome}</h2>
+            {ev.descricao && <p className="cartao-evento-descricao">{ev.descricao}</p>}
             <p className="suave pequeno">
               {plural(ev.totalPessoas ?? 0, "pessoa", "pessoas")}, {plural(ev.totalGastos ?? 0, "gasto", "gastos")}
             </p>
@@ -127,7 +130,7 @@ export default function Eventos() {
         aberto={criando}
         modo="create"
         onClose={() => setCriando(false)}
-        onSuccess={id => navigate(`/eventos/${id}`)}
+        onSuccess={id => navigate(`/eventos/${id}?convidar=1`)}
       />
     </>
   );

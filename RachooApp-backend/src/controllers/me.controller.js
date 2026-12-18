@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { emailValido, normalizarEmail, texto } from "../utils/http.js";
+import { emailValido, erroSenha, normalizarEmail, texto } from "../utils/http.js";
 import { buscarUsuarioConfirmado } from "../services/convite.service.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -50,8 +50,8 @@ export async function trocarSenha(req, res) {
   if (typeof senhaAtual !== "string" || typeof novaSenha !== "string") {
     return res.status(400).json({ error: "Informe a senha atual e a nova" });
   }
-  if (novaSenha.length < 6) {
-    return res.status(400).json({ error: "A nova senha deve ter pelo menos 6 caracteres" });
+  if (erroSenha(novaSenha)) {
+    return res.status(400).json({ error: erroSenha(novaSenha) });
   }
   const user = await prisma.user.findUnique({ where: { id: req.userId } });
   if (!user || !(await bcrypt.compare(senhaAtual, user.senha))) {
@@ -61,5 +61,27 @@ export async function trocarSenha(req, res) {
     where: { id: user.id },
     data: { senha: await bcrypt.hash(novaSenha, 10), resetSenhaTokenHash: null, resetSenhaExpiraEm: null }
   });
+  return res.status(204).send();
+}
+
+// Excluir a conta (pede a senha). Os eventos que a pessoa organiza são
+// apagados; nos eventos dos outros ela continua como participante, só que
+// sem conta vinculada (o acerto não muda).
+export async function excluirConta(req, res) {
+  const senha = req.body?.senha;
+  if (typeof senha !== "string" || !senha) {
+    return res.status(400).json({ error: "Digite sua senha para confirmar" });
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user || !(await bcrypt.compare(senha, user.senha))) {
+    return res.status(400).json({ error: "Senha incorreta" });
+  }
+
+  await prisma.$transaction([
+    prisma.evento.deleteMany({ where: { userId: user.id } }),
+    prisma.pessoa.updateMany({ where: { userId: user.id }, data: { userId: null } }),
+    prisma.user.delete({ where: { id: user.id } })
+  ]);
+
   return res.status(204).send();
 }

@@ -152,3 +152,23 @@ export function emailDeConvite({ para, nome, quemConvida, evento, link, temConta
     ressalva: "Se você não conhece quem convidou, ignore este email."
   });
 }
+
+// Lembrete de pagamento. dividas: [{ para, valor }] com o valor já formatado
+export function emailDeLembrete({ para, nome, quemLembra, evento, total, dividas, link, temConta }) {
+  const quem = primeiroNome(quemLembra) || "Alguém";
+  const onde = nomeDeEvento(evento);
+  const noEvento = onde ? `no evento "${onde}"` : "num evento do rachoo";
+  const detalhe = dividas
+    .map(d => `${primeiroNome(d.para) || "uma pessoa"}: ${d.valor}`)
+    .join("; ");
+  return montarEmail({
+    para,
+    nome,
+    assunto: `Lembrete: você tem ${total} para acertar no rachoo`,
+    titulo: `Falta acertar ${total}`,
+    pedido: `${quem} lembrou que você tem ${total} para pagar ${noEvento} (${detalhe}). A chave PIX de quem recebe está no evento.`,
+    botao: temConta ? "Ver o que pagar" : "Criar conta e ver o evento",
+    link,
+    ressalva: "Já pagou? Abra o evento e toque em Já paguei para avisar a galera."
+  });
+}

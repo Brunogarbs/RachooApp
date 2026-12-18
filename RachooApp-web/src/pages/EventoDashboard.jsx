@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { mensagemErro } from "../api/api";
 import { useAviso } from "../components/Aviso";
 import EventoFormModal from "../components/EventoFormModal";
@@ -14,6 +14,9 @@ import BarraTopo from "../components/BarraTopo";
 import Avatar from "../components/Avatar";
 import Icone from "../components/Icone";
 import { formatarChavePix } from "../utils/pix";
+import EventoAvatar from "../components/EventoAvatar";
+import ExplicacaoFolha from "../components/ExplicacaoFolha";
+import PessoaFolha from "../components/PessoaFolha";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -115,8 +118,10 @@ export default function EventoDashboard() {
   // null = fechado; { gasto: null } = novo gasto; { gasto } = editar esse gasto
   const [formGasto, setFormGasto] = useState(null);
   const [editandoEvento, setEditandoEvento] = useState(false);
-  const [convidando, setConvidando] = useState(false);
+  const [convidando, setConvidando] = useState(() => busca.get("convidar") === "1");
   const [pagando, setPagando] = useState(null);
+  const [explicando, setExplicando] = useState(null);
+  const [editandoPessoa, setEditandoPessoa] = useState(null);
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
   const fecharComemoracao = useCallback(() => setComemoracao(null), []);
@@ -174,6 +179,36 @@ export default function EventoDashboard() {
     recarregar();
   }
 
+  async function lembrar(pessoa) {
+    if (!window.confirm(`Mandar um lembrete por email para ${pessoa.nome}?`)) return;
+    try {
+      await api.post(`/pessoas/${pessoa.id}/lembrete`);
+      avisar(`Lembrete enviado para ${pessoa.nome}`);
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    }
+  }
+
+  async function reenviarConvite(pessoa) {
+    try {
+      await api.post(`/pessoas/${pessoa.id}/convite`);
+      avisar(`Convite reenviado para ${pessoa.email}`);
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    }
+  }
+
+  async function removerPessoa(pessoa) {
+    if (!window.confirm(`Remover ${pessoa.nome} do evento?`)) return;
+    try {
+      await api.delete(`/pessoas/${pessoa.id}`);
+      avisar(`${pessoa.nome} saiu do evento`);
+      recarregar();
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+    }
+  }
+
   async function desfazerPagamento(id) {
     if (!window.confirm("Desfazer este pagamento?")) return;
     try {
@@ -208,6 +243,12 @@ export default function EventoDashboard() {
   const grupos = agruparPorRecebedor(acerto);
   const { totalGasto, totalGastos, totalPessoas } = data.resumo;
   const mostrarFab = ehDono && (aba === "resumo" || aba === "gastos");
+  const pessoaPorId = id => data.pessoas.find(p => p.id === id);
+  const minhaPessoa = eu ? pessoaPorId(eu) : null;
+  // Lembrete: o organizador, ou quem tem a receber daquela pessoa
+  const recebeDe = devedorId => acerto.some(t => t.de.id === devedorId && t.para.id === eu);
+  const podeLembrar = devedor => devedor.id !== eu && pessoaPorId(devedor.id)?.temEmail &&
+    acerto.some(t => t.de.id === devedor.id) && (ehDono || recebeDe(devedor.id));
 
   return (
     <>
@@ -221,7 +262,9 @@ export default function EventoDashboard() {
 
       <main className="pagina com-abas">
         <div className="evento-cabeca">
+          <EventoAvatar evento={data.evento} tamanho="grande" />
           <h1>{data.evento.nome}</h1>
+          {data.evento.descricao && <p className="evento-descricao">{data.evento.descricao}</p>}
           <p className="suave">
             {formatarReais(totalGasto)} em {totalGastos} {totalGastos === 1 ? "gasto" : "gastos"},
             entre {totalPessoas} {totalPessoas === 1 ? "pessoa" : "pessoas"}
@@ -272,16 +315,37 @@ export default function EventoDashboard() {
               </section>
             )}
 
-            {ehDono && (
+            {minhaPessoa && !minhaPessoa.pixChave && (
+              <Link to={`/eventos/${eventoId}/meus-dados`} className="cartao aviso-dados">
+                <span className="atalho-icone"><Icone nome="pagamento" /></span>
+                <span className="item-corpo">
+                  <span className="item-titulo">Cadastre seu PIX</span>
+                  <span className="suave pequeno linha-sub">Assim quem te deve já sabe para onde mandar.</span>
+                </span>
+                <Icone nome="chevron" tamanho={18} className="cartao-seta" />
+              </Link>
+            )}
+
+            {(ehDono || minhaPessoa) && (
               <div className="atalhos">
-                <button type="button" className="atalho" onClick={() => setConvidando(true)}>
-                  <span className="atalho-icone"><Icone nome="convidar" /></span>
-                  Convidar pessoas
-                </button>
-                <button type="button" className="atalho" onClick={() => setEditandoEvento(true)}>
-                  <span className="atalho-icone"><Icone nome="editar" /></span>
-                  Editar evento
-                </button>
+                {ehDono && (
+                  <button type="button" className="atalho" onClick={() => setConvidando(true)}>
+                    <span className="atalho-icone"><Icone nome="convidar" /></span>
+                    Convidar pessoas
+                  </button>
+                )}
+                {minhaPessoa && (
+                  <Link to={`/eventos/${eventoId}/meus-dados`} className="atalho">
+                    <span className="atalho-icone"><Icone nome="pessoa" /></span>
+                    Meus dados e PIX
+                  </Link>
+                )}
+                {ehDono && (
+                  <button type="button" className="atalho" onClick={() => setEditandoEvento(true)}>
+                    <span className="atalho-icone"><Icone nome="editar" /></span>
+                    Editar evento
+                  </button>
+                )}
               </div>
             )}
 
@@ -300,7 +364,34 @@ export default function EventoDashboard() {
                     <h3>Para {recebedor.id === eu ? "você" : recebedor.nome}</h3>
                   </div>
                   {transferencias.map(t => (
-                    <Pontilhado key={t.de.id} rotulo={nome(t.de)} valor={t.valor} className="deve">
+                    <Pontilhado
+                      key={t.de.id}
+                      rotulo={
+                        <span className="rotulo-com-info">
+                          {nome(t.de)}
+                          <button
+                            type="button"
+                            className="botao-info"
+                            onClick={() => setExplicando(t)}
+                            aria-label={`Por que ${nome(t.de)} paga ${t.para.nome}?`}
+                          >
+                            <Icone nome="info" tamanho={16} />
+                          </button>
+                        </span>
+                      }
+                      valor={t.valor}
+                      className="deve"
+                    >
+                      {podeLembrar(t.de) && (
+                        <button
+                          type="button"
+                          className="botao-icone botao-lembrar"
+                          onClick={() => lembrar(t.de)}
+                          aria-label={`Lembrar ${t.de.nome} por email`}
+                        >
+                          <Icone nome="sino" tamanho={18} />
+                        </button>
+                      )}
                       {podeMexer(t.de.id, t.para.id) && (
                         <button className="btn btn-pequeno btn-cinza" onClick={() => setPagando(t)}>
                           Pago
@@ -378,27 +469,88 @@ export default function EventoDashboard() {
         )}
 
         {aba === "pessoas" && (
-          <ul id="aba-pessoas" role="tabpanel" className="cartao lista-agrupada aba-conteudo">
-            {data.pessoas.map(p => (
-              <li key={p.id} className="linha">
-                <div className="linha-botao estatica">
-                  <Avatar nome={p.nome} />
-                  <span className="item-corpo">
-                    <span className="item-titulo">{p.id === eu ? `${p.nome} (você)` : p.nome}</span>
-                    <span className="suave pequeno linha-sub">Pagou {formatarReais(p.pagou)}</span>
-                    <span className="suave pequeno linha-sub">Consumiu {formatarReais(p.devia)}</span>
-                  </span>
-                  {p.saldo === 0 ? (
-                    <span className="etiqueta neutra">em dia</span>
-                  ) : p.saldo < 0 ? (
-                    <span className="etiqueta deve">deve {formatarReais(-p.saldo)}</span>
-                  ) : (
-                    <span className="etiqueta recebe">recebe {formatarReais(p.saldo)}</span>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div id="aba-pessoas" role="tabpanel" className="aba-conteudo">
+            <ul className="cartao lista-agrupada">
+              {data.pessoas.map(p => {
+                const ehEu = p.id === eu;
+                const etiqueta = p.saldo === 0 ? (
+                  <span className="etiqueta neutra">em dia</span>
+                ) : p.saldo < 0 ? (
+                  <span className="etiqueta deve">deve {formatarReais(-p.saldo)}</span>
+                ) : (
+                  <span className="etiqueta recebe">recebe {formatarReais(p.saldo)}</span>
+                );
+                const lembra = podeLembrar(p);
+                if (!ehDono && !lembra) {
+                  return (
+                    <li key={p.id} className="linha">
+                      <div className="linha-botao estatica">
+                        <Avatar nome={p.nome} />
+                        <span className="item-corpo">
+                          <span className="item-titulo">{ehEu ? `${p.nome} (você)` : p.nome}</span>
+                          <span className="suave pequeno linha-sub">Pagou {formatarReais(p.pagou)}</span>
+                          <span className="suave pequeno linha-sub">Consumiu {formatarReais(p.devia)}</span>
+                        </span>
+                        {etiqueta}
+                      </div>
+                    </li>
+                  );
+                }
+                return (
+                  <LinhaExpansivel
+                    key={p.id}
+                    aberto={abertos.has(p.id)}
+                    onAlternar={() => alternar(p.id)}
+                    inicio={<Avatar nome={p.nome} />}
+                    titulo={ehEu ? `${p.nome} (você)` : p.nome}
+                    subtitulo={<>Pagou {formatarReais(p.pagou)}<br />Consumiu {formatarReais(p.devia)}</>}
+                    fim={etiqueta}
+                  >
+                    {ehDono && (
+                      <p className="suave pequeno">
+                        {p.email || "Sem email"}
+                        {p.temConta ? ", com conta no rachoo" : p.email ? ", convidado (ainda sem conta)" : ""}
+                      </p>
+                    )}
+                    {p.pixChave && (
+                      <p className="suave pequeno">PIX: {formatarChavePix(p.pixTipo, p.pixChave)}</p>
+                    )}
+                    <div className="acoes">
+                      {ehDono && (
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => setEditandoPessoa(p)}>
+                          <Icone nome="editar" tamanho={16} />
+                          Editar
+                        </button>
+                      )}
+                      {lembra && (
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => lembrar(p)}>
+                          <Icone nome="sino" tamanho={16} />
+                          Lembrar pagamento
+                        </button>
+                      )}
+                      {ehDono && p.email && !p.temConta && (
+                        <button className="btn btn-pequeno btn-cinza" onClick={() => reenviarConvite(p)}>
+                          Reenviar convite
+                        </button>
+                      )}
+                      {ehDono && !ehEu && (
+                        <button className="btn btn-pequeno btn-cinza perigo-texto" onClick={() => removerPessoa(p)}>
+                          <Icone nome="lixo" tamanho={16} />
+                          Remover
+                        </button>
+                      )}
+                    </div>
+                  </LinhaExpansivel>
+                );
+              })}
+            </ul>
+            {ehDono && (
+              <button type="button" className="btn btn-largo btn-cinza" style={{ marginTop: 14 }} onClick={() => setConvidando(true)}>
+                <Icone nome="convidar" tamanho={18} />
+                Convidar pessoas
+              </button>
+            )}
+          </div>
         )}
 
         {aba === "pagamentos" && (
@@ -511,11 +663,11 @@ export default function EventoDashboard() {
         <ConvidarFolha
           eventoId={eventoId}
           nomeEvento={data.evento.nome}
-          onClose={() => setConvidando(false)}
-          onAdicionarPorEmail={() => {
+          onClose={() => {
             setConvidando(false);
-            setEditandoEvento(true);
+            if (busca.has("convidar")) setBusca({}, { replace: true });
           }}
+          onAdicionada={recarregar}
         />
       )}
       {pagando && (
@@ -525,6 +677,25 @@ export default function EventoDashboard() {
           nome={nome}
           onClose={() => setPagando(null)}
           onPago={pago}
+        />
+      )}
+      {explicando && (
+        <ExplicacaoFolha
+          transferencia={explicando}
+          pessoas={data.pessoas}
+          gastos={data.gastos}
+          nome={nome}
+          onClose={() => setExplicando(null)}
+        />
+      )}
+      {editandoPessoa && (
+        <PessoaFolha
+          pessoa={editandoPessoa}
+          onClose={() => setEditandoPessoa(null)}
+          onSalva={() => {
+            setEditandoPessoa(null);
+            recarregar();
+          }}
         />
       )}
       {comemoracao && <Carimbo {...comemoracao} onFim={fecharComemoracao} />}

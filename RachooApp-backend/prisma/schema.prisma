@@ -32,6 +32,12 @@ model User {
 model Evento {
   id         String      @id @default(uuid())
   nome       String
+  descricao  String?
+  // Emoji escolhido como ícone (quando não há foto)
+  icone      String?
+  // Quando a foto mudou (também serve para invalidar o cache do app)
+  fotoAtualizadaEm DateTime?
+  foto       EventoFoto?
   userId     String
   user       User        @relation(fields: [userId], references: [id])
   // Código do link de convite (/convite/<codigo>)
@@ -51,6 +57,8 @@ model Pessoa {
   pixTipo  String?
   // Último email de convite enviado (limite de reenvio)
   conviteEnviadoEm DateTime?
+  // Último lembrete de pagamento por email
+  lembreteEnviadoEm DateTime?
   pixChave String?
 
   userId String?
@@ -139,4 +147,12 @@ model Comprovante {
 
   @@index([gastoId])
   @@index([pagamentoId])
+}
+
+// Foto do evento, separada para não pesar nas consultas do evento
+model EventoFoto {
+  eventoId String @id
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  tipo     String
+  dados    Bytes
 }
