@@ -33,12 +33,13 @@ function textoDiferenca(tipo, diferenca) {
 
 // Valores iniciais do formulário: vazio (novo gasto) ou a partir de um gasto
 // existente (edição), reconstruindo os campos por pessoa
-function estadoInicial(gasto, pessoas) {
+function estadoInicial(gasto, pessoas, euId) {
   if (!gasto) {
     return {
       descricao: "",
       valor: "",
-      pagoPorId: "",
+      // Quem lança normalmente foi quem pagou
+      pagoPorId: euId && pessoas.some(p => p.id === euId) ? euId : "",
       tipo: "igual",
       selecionados: pessoas.map(p => p.id), // padrão: todos
       partes: {}
@@ -62,8 +63,9 @@ function estadoInicial(gasto, pessoas) {
 }
 
 // gasto: ausente = criar; presente = editar esse gasto
-export default function GastoFormModal({ pessoas, eventoId, gasto, onClose, onSaved }) {
-  const [inicial] = useState(() => estadoInicial(gasto, pessoas));
+// euId: pessoa de quem está logado (vira o pagador padrão de um gasto novo)
+export default function GastoFormModal({ pessoas, eventoId, gasto, euId, onClose, onSaved }) {
+  const [inicial] = useState(() => estadoInicial(gasto, pessoas, euId));
   const [descricao, setDescricao] = useState(inicial.descricao);
   const [valor, setValor] = useState(inicial.valor);
   const [pagoPorId, setPagoPorId] = useState(inicial.pagoPorId);

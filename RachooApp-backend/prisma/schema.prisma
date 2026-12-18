@@ -32,6 +32,7 @@ model User {
   createdAt            DateTime  @default(now())
 
   eventos Evento[]
+  gastosCriados Gasto[] @relation("CriadoPor")
   pessoas Pessoa[]
 }
 
@@ -93,9 +94,15 @@ model Gasto {
   eventoId String
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
+  // Quem lançou (vazio nos gastos antigos: só o organizador lançava)
+  criadoPorId String?
+  criadoPor   User?   @relation("CriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+
   divisoes     Divisao[]
   comprovantes Comprovante[]
   createdAt    DateTime  @default(now())
+
+  @@index([criadoPorId])
 }
 
 model Divisao {

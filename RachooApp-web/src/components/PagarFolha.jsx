@@ -1,27 +1,48 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
 import api, { mensagemErro } from "../api/api";
 import { enviarComprovante } from "../utils/comprovantes";
 import { formatarReais } from "../utils/format";
 import { formatarChavePix } from "../utils/pix";
+import { pixCopiaECola } from "../utils/brcode";
 import { useAviso } from "./Aviso";
 import Avatar from "./Avatar";
 import Folha from "./Folha";
 import Icone from "./Icone";
 
-// Registrar um pagamento do acerto, com comprovante opcional.
+// Pagar (QR Code e PIX copia e cola com o valor) e registrar o pagamento do
+// acerto, com comprovante opcional.
 // transferencia: { de, para, valor }; nome(pessoa) devolve "Você" para quem está logado
-export default function PagarFolha({ eventoId, transferencia: t, nome, onClose, onPago }) {
+export default function PagarFolha({ eventoId, nomeEvento, transferencia: t, nome, onClose, onPago }) {
   const avisar = useAviso();
   const entrada = useRef(null);
   const [arquivo, setArquivo] = useState(null);
   const [salvando, setSalvando] = useState(false);
+  const [qr, setQr] = useState(null);
+  const souEuQuemPaga = nome(t.de) === "Você";
 
-  async function copiarPix() {
+  const codigo = useMemo(() => pixCopiaECola({
+    chave: t.para.pixChave,
+    nome: t.para.nome,
+    valor: t.valor,
+    descricao: nomeEvento ? `Rachoo ${nomeEvento}` : "Rachoo"
+  }), [t.para.pixChave, t.para.nome, t.valor, nomeEvento]);
+
+  useEffect(() => {
+    if (!codigo) return;
+    let ativo = true;
+    QRCode.toDataURL(codigo, { margin: 1, width: 440, errorCorrectionLevel: "M" })
+      .then(url => ativo && setQr(url))
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [codigo]);
+
+  async function copiar(texto, aviso) {
     try {
-      await navigator.clipboard.writeText(t.para.pixChave);
-      avisar("Chave PIX copiada");
+      await navigator.clipboard.writeText(texto);
+      avisar(aviso);
     } catch {
-      avisar(`Não deu para copiar. Chave: ${t.para.pixChave}`, "erro");
+      avisar(`Não deu para copiar: ${texto}`, "erro");
     }
   }
 
@@ -49,7 +70,7 @@ export default function PagarFolha({ eventoId, transferencia: t, nome, onClose, 
   }
 
   return (
-    <Folha titulo="Registrar pagamento" onClose={onClose}>
+    <Folha titulo={souEuQuemPaga ? "Pagar com PIX" : "Registrar pagamento"} onClose={onClose}>
       <div className="pagar-resumo">
         <div className="pagar-pessoas">
           <Avatar nome={t.de.nome} />
@@ -60,22 +81,40 @@ export default function PagarFolha({ eventoId, transferencia: t, nome, onClose, 
         </div>
         <p className="pagar-valor">{formatarReais(t.valor)}</p>
         <p className="suave">
-          De {nome(t.de)} para {nome(t.para) === "Você" ? "você" : t.para.nome}
+          De {souEuQuemPaga ? "você" : t.de.nome} para {nome(t.para) === "Você" ? "você" : t.para.nome}
         </p>
       </div>
 
-      {t.para.pixChave && (
-        <div className="pix">
-          <div className="pix-chave">
-            <span className="suave">PIX de {t.para.nome}</span>
-            <br />
-            {formatarChavePix(t.para.pixTipo, t.para.pixChave)}
-          </div>
-          <button type="button" className="btn btn-pequeno btn-cinza" onClick={copiarPix}>
-            <Icone nome="copiar" tamanho={16} />
-            Copiar
+      {codigo ? (
+        <div className="pix-pagar">
+          {qr && <img className="pix-qr" src={qr} alt={`QR Code do PIX de ${formatarReais(t.valor)} para ${t.para.nome}`} />}
+          <button
+            type="button"
+            className="btn btn-largo"
+            onClick={() => copiar(codigo, "Código PIX copiado. Cole no app do banco, em PIX copia e cola.")}
+          >
+            <Icone nome="copiar" tamanho={18} />
+            Copiar código PIX
           </button>
+          <p className="suave pequeno pix-ajuda">
+            No app do banco, escolha <strong>PIX copia e cola</strong> ou leia o QR Code: o valor já vai preenchido.
+          </p>
+          <div className="pix">
+            <div className="pix-chave">
+              <span className="suave">Ou use a chave de {t.para.nome}</span>
+              <br />
+              {formatarChavePix(t.para.pixTipo, t.para.pixChave)}
+            </div>
+            <button type="button" className="btn btn-pequeno btn-cinza" onClick={() => copiar(t.para.pixChave, "Chave PIX copiada")}>
+              <Icone nome="copiar" tamanho={16} />
+              Chave
+            </button>
+          </div>
         </div>
+      ) : (
+        <p className="suave pequeno pix-ajuda">
+          {t.para.nome} ainda não cadastrou a chave PIX. Combine o pagamento e registre aqui.
+        </p>
       )}
 
       <div className="anexo-escolher">
@@ -103,7 +142,7 @@ export default function PagarFolha({ eventoId, transferencia: t, nome, onClose, 
       />
 
       <button type="button" className="btn btn-largo" style={{ marginTop: 18 }} onClick={confirmar} disabled={salvando}>
-        {salvando ? "Salvando…" : "Confirmar pagamento"}
+        {salvando ? "Salvando…" : souEuQuemPaga ? "Já paguei" : "Confirmar pagamento"}
       </button>
     </Folha>
   );

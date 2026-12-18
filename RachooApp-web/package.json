@@ -8,12 +8,14 @@
     "build": "vite build",
     "postbuild": "node scripts/conferir-csp.mjs",
     "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.js\"",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "axios": "^1.13.2",
     "nodemailer": "^10.6.7",
+    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.12.0"
