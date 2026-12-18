@@ -73,7 +73,7 @@ export default function Login() {
         await esqueciSenha(email);
         setModo("esqueci-enviado");
       } else if (cadastro) {
-        if (!senhaValida(senha)) throw new Error("A senha precisa de 8 caracteres ou mais, com letras e números");
+        if (!senhaValida(senha)) throw new Error("A senha precisa de 8 caracteres ou mais, com maiúscula, minúscula, número e caractere especial");
         if (senha !== repetir) throw new Error("As senhas não são iguais");
         setCadastrado(await register(nome, email, senha, convite));
         setSenha("");
