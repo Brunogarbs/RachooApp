@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import BarraTopo from "../components/BarraTopo";
 import Icone from "../components/Icone";
+import VideoTutorial from "../components/VideoTutorial";
 
 const PASSOS = [
   {
@@ -47,6 +48,11 @@ export default function ComoFunciona() {
       <main className="pagina">
         <h1 className="titulo-pagina">Como funciona</h1>
         <p className="suave" style={{ marginTop: 6 }}>Racha a conta em quatro passos, sem planilha e sem calculadora.</p>
+
+        <section className="cartao video-cartao" aria-label="Vídeo passo a passo">
+          <VideoTutorial />
+          <p className="suave pequeno">Veja em menos de um minuto, do evento criado ao PIX pago.</p>
+        </section>
 
         <ol className="passos">
           {PASSOS.map((passo, i) => (

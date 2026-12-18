@@ -8,6 +8,8 @@ import BarraTopo from "../components/BarraTopo";
 import Icone from "../components/Icone";
 import EventoAvatar from "../components/EventoAvatar";
 import Deslizante from "../components/Deslizante";
+import Folha from "../components/Folha";
+import VideoTutorial from "../components/VideoTutorial";
 import { formatarReais } from "../utils/format";
 
 function plural(n, um, varios) {
@@ -67,6 +69,13 @@ export default function Eventos() {
   const [criando, setCriando] = useState(false);
   const [criandoExemplos, setCriandoExemplos] = useState(false);
   const [editando, setEditando] = useState(null);
+  // Primeiro acesso neste aparelho: mostra o vídeo passo a passo uma vez
+  const [tutorial, setTutorial] = useState(() => !localStorage.getItem("tutorialVisto"));
+
+  function fecharTutorial() {
+    localStorage.setItem("tutorialVisto", "1");
+    setTutorial(false);
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -152,6 +161,18 @@ export default function Eventos() {
           </ul>
         )}
       </main>
+
+      {tutorial && (
+        <Folha titulo="Bem-vindo ao Rachoo App" onClose={fecharTutorial}>
+          <p className="suave" style={{ marginBottom: 12 }}>
+            Veja em menos de um minuto como funciona. O vídeo também fica em Como funciona, no menu.
+          </p>
+          <VideoTutorial autoPlay />
+          <button type="button" className="btn btn-largo" style={{ marginTop: 14 }} onClick={fecharTutorial}>
+            Começar
+          </button>
+        </Folha>
+      )}
 
       <EventoFormModal
         aberto={criando}
