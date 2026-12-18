@@ -3,6 +3,7 @@ import api, { mensagemErro } from "../api/api";
 import { formatarReais } from "../utils/format";
 import { useAviso } from "./Aviso";
 import Folha from "./Folha";
+import { CATEGORIAS, sugerirCategoria } from "../utils/categorias";
 
 const TIPOS = [
   { value: "igual", label: "Igual" },
@@ -37,6 +38,7 @@ function estadoInicial(gasto, pessoas, euId) {
   if (!gasto) {
     return {
       descricao: "",
+      categoria: null,
       valor: "",
       // Quem lança normalmente foi quem pagou
       pagoPorId: euId && pessoas.some(p => p.id === euId) ? euId : "",
@@ -49,6 +51,7 @@ function estadoInicial(gasto, pessoas, euId) {
   const tipo = gasto.tipoDivisao || "igual";
   return {
     descricao: gasto.descricao,
+    categoria: gasto.categoria ?? null,
     valor: String(gasto.valor),
     pagoPorId: gasto.pagoPorId,
     tipo,
@@ -67,6 +70,19 @@ function estadoInicial(gasto, pessoas, euId) {
 export default function GastoFormModal({ pessoas, eventoId, gasto, euId, onClose, onSaved }) {
   const [inicial] = useState(() => estadoInicial(gasto, pessoas, euId));
   const [descricao, setDescricao] = useState(inicial.descricao);
+  const [categoria, setCategoria] = useState(inicial.categoria);
+  // Enquanto a pessoa não escolhe, a categoria acompanha a descrição
+  const [categoriaEscolhida, setCategoriaEscolhida] = useState(Boolean(inicial.categoria));
+
+  function mudarDescricao(texto) {
+    setDescricao(texto);
+    if (!categoriaEscolhida) setCategoria(sugerirCategoria(texto));
+  }
+
+  function escolherCategoria(id) {
+    setCategoriaEscolhida(true);
+    setCategoria(atual => (atual === id ? null : id));
+  }
   const [valor, setValor] = useState(inicial.valor);
   const [pagoPorId, setPagoPorId] = useState(inicial.pagoPorId);
   const [tipo, setTipo] = useState(inicial.tipo);
@@ -108,7 +124,7 @@ export default function GastoFormModal({ pessoas, eventoId, gasto, euId, onClose
       return;
     }
 
-    const corpo = { descricao, valor: numero(valor), pagoPorId, eventoId, tipoDivisao: tipo };
+    const corpo = { descricao, categoria, valor: numero(valor), pagoPorId, eventoId, tipoDivisao: tipo };
     if (tipo === "igual") {
       corpo.pessoasIds = selecionados;
     } else {
@@ -137,8 +153,26 @@ export default function GastoFormModal({ pessoas, eventoId, gasto, euId, onClose
       <form onSubmit={salvar}>
         <label className="campo">
           <span>O que foi</span>
-          <input value={descricao} onChange={e => setDescricao(e.target.value)} placeholder="Ex.: Mercado" />
+          <input value={descricao} onChange={e => mudarDescricao(e.target.value)} placeholder="Ex.: Mercado" />
         </label>
+
+        <div className="campo">
+          <span id="categoria-gasto">Categoria</span>
+          <div className="categorias-escolha" role="group" aria-labelledby="categoria-gasto">
+            {CATEGORIAS.map(c => (
+              <button
+                key={c.id}
+                type="button"
+                className="chip-categoria"
+                aria-pressed={categoria === c.id}
+                onClick={() => escolherCategoria(c.id)}
+              >
+                <span aria-hidden="true">{c.emoji}</span>
+                {c.nome}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="campo-linha">
           <label className="campo">

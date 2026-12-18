@@ -132,7 +132,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/pessoas/evento/:eventoId` | Pessoas do evento |
 | PUT/DELETE | `/pessoas/:id` | Editar / remover (bloqueado se tiver gastos/pagamentos ou for o criador) |
 | PUT | `/pessoas/:id/pix` | `{ pixTipo, pixChave }` |
-| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, tipoDivisao?, ... }` (veja abaixo). Organizador e participantes; grava `criadoPorId` |
+| POST | `/gastos` | `{ descricao, valor, pagoPorId, eventoId, categoria?, tipoDivisao?, ... }` (veja abaixo). `categoria`: comida, mercado, bebidas, transporte, hospedagem, lazer, contas, compras, saude ou outros. Organizador e participantes; grava `criadoPorId` |
 | GET | `/gastos/evento/:eventoId` | Gastos do evento |
 | PUT | `/gastos/:id` | Editar gasto: mesmo corpo do POST (sem `eventoId`); substitui a divisão inteira. Organizador, quem lançou ou quem pagou |
 | DELETE | `/gastos/:id` | Excluir gasto (organizador, quem lançou ou quem pagou) |

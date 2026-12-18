@@ -87,6 +87,8 @@ model Gasto {
   valorCentavos Int
   // "igual" | "valores" | "porcentagem"
   tipoDivisao   String @default("igual")
+  // comida, mercado, bebidas... (src/utils/categorias.js); null = sem categoria
+  categoria     String?
 
   pagoPorId String
   pagoPor   Pessoa @relation("PagoPor", fields: [pagoPorId], references: [id], onDelete: Cascade)

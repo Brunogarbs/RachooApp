@@ -18,6 +18,8 @@ import { formatarChavePix } from "../utils/pix";
 import EventoAvatar from "../components/EventoAvatar";
 import ExplicacaoFolha from "../components/ExplicacaoFolha";
 import PessoaFolha from "../components/PessoaFolha";
+import ResumoCategorias from "../components/ResumoCategorias";
+import { categoria as dadosCategoria, totaisPorCategoria } from "../utils/categorias";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -141,9 +143,15 @@ export default function EventoDashboard() {
 
   const recarregar = () => setVersao(v => v + 1);
 
-  function irPara(id) {
-    setBusca(id === "resumo" ? {} : { aba: id }, { replace: true });
+  function irPara(id, extra = {}) {
+    setBusca(id === "resumo" ? {} : { aba: id, ...extra }, { replace: true });
     window.scrollTo({ top: 0 });
+  }
+
+  // Filtro da aba Gastos por categoria (?cat=mercado; "sem" = sem categoria)
+  const filtroCategoria = busca.get("cat");
+  function filtrarCategoria(id) {
+    irPara("gastos", id ? { cat: id } : {});
   }
 
   function alternar(id) {
@@ -246,6 +254,11 @@ export default function EventoDashboard() {
   const grupos = agruparPorRecebedor(acerto);
   const { totalGasto, totalGastos, totalPessoas } = data.resumo;
   // Organizador e participantes lançam gastos
+  // Categorias que aparecem nos gastos (para os filtros) e os gastos filtrados
+  const categoriasUsadas = totaisPorCategoria(data.gastos);
+  const gastosVisiveis = filtroCategoria
+    ? data.gastos.filter(g => (g.categoria || "sem") === filtroCategoria)
+    : data.gastos;
   const mostrarFab = (ehDono || Boolean(eu)) && (aba === "resumo" || aba === "gastos");
   const pessoaPorId = id => data.pessoas.find(p => p.id === id);
   const minhaPessoa = eu ? pessoaPorId(eu) : null;
@@ -410,6 +423,8 @@ export default function EventoDashboard() {
                 </div>
               ))}
             </section>
+
+            <ResumoCategorias gastos={data.gastos} onEscolher={filtrarCategoria} />
           </div>
         )}
 
@@ -422,13 +437,35 @@ export default function EventoDashboard() {
                   : "Nenhum gasto lançado ainda."}
               </p>
             ) : (
+              <>
+              {categoriasUsadas.length > 1 && (
+                <div className="categorias-escolha filtro-categorias" role="group" aria-label="Filtrar por categoria">
+                  <button type="button" className="chip-categoria" aria-pressed={!filtroCategoria} onClick={() => filtrarCategoria(null)}>
+                    Todas
+                  </button>
+                  {categoriasUsadas.map(c => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="chip-categoria"
+                      aria-pressed={filtroCategoria === c.id}
+                      onClick={() => filtrarCategoria(filtroCategoria === c.id ? null : c.id)}
+                    >
+                      <span aria-hidden="true">{c.emoji}</span>
+                      {c.nome}
+                    </button>
+                  ))}
+                </div>
+              )}
               <ul className="cartao lista-agrupada">
-                {data.gastos.map(gasto => (
+                {gastosVisiveis.map(gasto => (
                   <LinhaExpansivel
                     key={gasto.id}
                     aberto={abertos.has(gasto.id)}
                     onAlternar={() => alternar(gasto.id)}
-                    inicio={<Avatar nome={gasto.pagoPor.nome} />}
+                    inicio={dadosCategoria(gasto.categoria)
+                      ? <span className="icone-categoria" title={dadosCategoria(gasto.categoria).nome}>{dadosCategoria(gasto.categoria).emoji}</span>
+                      : <Avatar nome={gasto.pagoPor.nome} />}
                     titulo={gasto.descricao}
                     subtitulo={`${nome(gasto.pagoPor)} pagou, ${dataCurta(gasto.createdAt)}`}
                     fim={
@@ -471,6 +508,7 @@ export default function EventoDashboard() {
                   </LinhaExpansivel>
                 ))}
               </ul>
+              </>
             )}
           </div>
         )}
