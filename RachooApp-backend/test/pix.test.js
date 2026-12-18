@@ -33,13 +33,17 @@ test("CNPJ: numérico e alfanumérico, com máscara", () => {
   assert.ok(normalizarChavePix("CNPJ", "12.ABC.345/01DE-36").erro);
 });
 
-test("senha forte: 8+ caracteres com letras e números", async () => {
+test("senha forte: 8+ caracteres com maiúscula, minúscula, número e especial", async () => {
   const { erroSenha } = await import("../src/utils/http.js");
-  assert.equal(erroSenha("senha123"), null);
-  assert.equal(erroSenha("Ação2026"), null);
-  assert.match(erroSenha("abc12"), /8 caracteres/);
-  assert.match(erroSenha("somenteletras"), /letras e números/);
-  assert.match(erroSenha("12345678"), /letras e números/);
-  assert.match(erroSenha("a1".repeat(40)), /72/);
+  assert.equal(erroSenha("Senha123!"), null);
+  assert.equal(erroSenha("Ação@2026"), null);
+  assert.match(erroSenha("Ab1!"), /8 caracteres/);
+  assert.equal(erroSenha("senha123!"), "A senha precisa ter letra maiúscula");
+  assert.equal(erroSenha("SENHA123!"), "A senha precisa ter letra minúscula");
+  assert.equal(erroSenha("Senha!!!!"), "A senha precisa ter número");
+  assert.match(erroSenha("Senha1234"), /^A senha precisa ter caractere especial/);
+  assert.match(erroSenha("Senha 1234"), /caractere especial/); // espaço não conta
+  assert.match(erroSenha("somenteletras"), /maiúscula, número e caractere especial/);
+  assert.match(erroSenha("Aa1!".repeat(20)), /72/);
   assert.match(erroSenha(undefined), /8 caracteres/);
 });

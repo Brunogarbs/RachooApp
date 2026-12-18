@@ -33,7 +33,7 @@ export function CampoSenha({ rotulo, valor, onChange, autoComplete = "current-pa
   );
 }
 
-const NIVEIS = ["", "Fraca", "Fraca", "Boa", "Forte"];
+const NIVEIS = ["", "Fraca", "Média", "Boa", "Forte"];
 
 // Senha nova + confirmação, com as regras e a força aparecendo enquanto digita
 export function CamposSenhaNova({ senha, onSenha, repetir, onRepetir, rotulo = "Senha", autoFocus }) {

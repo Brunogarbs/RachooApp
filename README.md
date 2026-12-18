@@ -107,7 +107,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação. Senha: 8+ caracteres, com letras e números |
+| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação. Senha: 8+ caracteres, com maiúscula, minúscula, número e caractere especial (senhas antigas continuam valendo) |
 | POST | `/auth/login` | `{ email, senha }` → `{ token, user }`; `403` com `codigo: "email_nao_confirmado"` se faltar confirmar |
 | POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |

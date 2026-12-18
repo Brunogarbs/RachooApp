@@ -22,7 +22,7 @@ export default function RedefinirSenha() {
     e.preventDefault();
     setErro("");
     if (!senhaValida(senha)) {
-      setErro("A senha precisa de 8 caracteres ou mais, com letras e números");
+      setErro("A senha precisa de 8 caracteres ou mais, com maiúscula, minúscula, número e caractere especial");
       return;
     }
     if (senha !== repetir) {
