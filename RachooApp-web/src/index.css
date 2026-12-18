@@ -866,6 +866,7 @@ button.item {
   margin: 0;
   padding: 0 0 0 16px;
   list-style: none;
+  overflow: hidden;
 }
 
 .linha + .linha,
@@ -1482,6 +1483,102 @@ button.item {
   from {
     transform: translateY(100%);
   }
+}
+
+/* puxar a folha para baixo fecha */
+.folha-arrastar {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.folha-arrastar:active {
+  cursor: grabbing;
+}
+
+.folha-fundo.saindo {
+  background: transparent;
+  transition: background-color 0.22s ease-in;
+}
+
+/* ---------- linha que desliza (arrastar para editar ou excluir) ---------- */
+
+.deslizante {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.linha .deslizante {
+  margin-left: -16px;
+}
+
+.linha .deslizante-frente {
+  padding-left: 16px;
+}
+
+.deslizante-frente {
+  position: relative;
+  z-index: 1;
+  background: var(--superficie);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.deslizante-frente.arrastando {
+  transition: none;
+}
+
+.deslizante-acao {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.deslizante-acao.excluir {
+  right: 0;
+  background: var(--deve);
+}
+
+.deslizante-acao.editar {
+  left: 0;
+  background: var(--caneta);
+  color: var(--sobre-caneta);
+}
+
+/* arrastou até o fim: o ícone vai junto com a borda, mostrando que vai executar */
+.deslizante-acao.excluir.direto {
+  justify-items: start;
+  padding-left: 22px;
+}
+
+.deslizante-acao.editar.direto {
+  justify-items: end;
+  padding-right: 22px;
+}
+
+.deslizante-cartao {
+  border-radius: var(--raio-cartao);
+}
+
+.deslizante-cartao .deslizante-frente {
+  border-radius: var(--raio-cartao);
+  background: transparent;
+}
+
+.deslizante-cartao .deslizante-acao {
+  border-radius: var(--raio-cartao);
 }
 
 /* ---------- aviso (toast) ---------- */

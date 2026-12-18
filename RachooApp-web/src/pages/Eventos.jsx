@@ -7,6 +7,7 @@ import EventoFormModal from "../components/EventoFormModal";
 import BarraTopo from "../components/BarraTopo";
 import Icone from "../components/Icone";
 import EventoAvatar from "../components/EventoAvatar";
+import Deslizante from "../components/Deslizante";
 import { formatarReais } from "../utils/format";
 
 function plural(n, um, varios) {
@@ -20,9 +21,15 @@ function Situacao({ saldo, temGastos }) {
   return <span className="etiqueta neutra">{temGastos ? "Quitado" : "Sem gastos"}</span>;
 }
 
-function CartaoEvento({ evento: ev }) {
+function CartaoEvento({ evento: ev, onEditar, onExcluir }) {
+  const dono = ev.papel === "dono";
   return (
     <li>
+      <Deslizante
+        className="deslizante-cartao"
+        onEditar={dono ? () => onEditar(ev) : undefined}
+        onExcluir={dono ? () => onExcluir(ev) : undefined}
+      >
       <Link className="cartao-evento" to={`/eventos/${ev.id}`}>
         <div className="cartao-evento-topo">
           <EventoAvatar evento={ev} />
@@ -46,6 +53,7 @@ function CartaoEvento({ evento: ev }) {
           <Icone nome="chevron" tamanho={18} className="cartao-seta" />
         </div>
       </Link>
+      </Deslizante>
     </li>
   );
 }
@@ -58,6 +66,7 @@ export default function Eventos() {
   const [eventos, setEventos] = useState(null);
   const [criando, setCriando] = useState(false);
   const [criandoExemplos, setCriandoExemplos] = useState(false);
+  const [editando, setEditando] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -78,6 +87,22 @@ export default function Eventos() {
       avisar(mensagemErro(err, "Não foi possível criar os exemplos"), "erro");
     } finally {
       setCriandoExemplos(false);
+    }
+  }
+
+  async function recarregar() {
+    const { data } = await api.get("/eventos");
+    setEventos(data);
+  }
+
+  async function excluirEvento(ev) {
+    if (!window.confirm(`Excluir "${ev.nome}"? Gastos e pagamentos serão apagados.`)) return;
+    try {
+      await api.delete(`/eventos/${ev.id}`);
+      avisar("Evento excluído");
+      setEventos(atual => atual.filter(e => e.id !== ev.id));
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
     }
   }
 
@@ -121,7 +146,9 @@ export default function Eventos() {
 
         {eventos?.length > 0 && (
           <ul className="cartoes">
-            {eventos.map(ev => <CartaoEvento key={ev.id} evento={ev} />)}
+            {eventos.map(ev => (
+              <CartaoEvento key={ev.id} evento={ev} onEditar={setEditando} onExcluir={excluirEvento} />
+            ))}
           </ul>
         )}
       </main>
@@ -131,6 +158,15 @@ export default function Eventos() {
         modo="create"
         onClose={() => setCriando(false)}
         onSuccess={id => navigate(`/eventos/${id}?convidar=1`)}
+      />
+
+      <EventoFormModal
+        aberto={Boolean(editando)}
+        modo="edit"
+        eventoId={editando?.id}
+        onClose={() => setEditando(null)}
+        onSuccess={() => { setEditando(null); recarregar().catch(() => {}); }}
+        onDelete={() => { setEditando(null); recarregar().catch(() => {}); }}
       />
     </>
   );

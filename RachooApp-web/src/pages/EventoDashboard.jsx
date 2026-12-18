@@ -22,6 +22,7 @@ import PessoaFolha from "../components/PessoaFolha";
 import ResumoCategorias from "../components/ResumoCategorias";
 import { categoria as dadosCategoria, totaisPorCategoria } from "../utils/categorias";
 import Folha from "../components/Folha";
+import Deslizante from "../components/Deslizante";
 
 const DESCRICAO_DIVISAO = {
   igual: "Dividido igualmente",
@@ -82,20 +83,23 @@ function Pix({ pessoa, onCopiar }) {
 }
 
 // Linha de lista que abre e fecha, com a seta indicando o estado
-function LinhaExpansivel({ aberto, onAlternar, inicio, titulo, subtitulo, fim, children }) {
+// Arrastar para a esquerda exclui (onExcluir), para a direita edita (onEditar)
+function LinhaExpansivel({ aberto, onAlternar, inicio, titulo, subtitulo, fim, onEditar, onExcluir, rotuloExcluir, children }) {
   return (
     <li className={`linha ${aberto ? "aberta" : ""}`}>
-      <button type="button" className="linha-botao" aria-expanded={aberto} onClick={onAlternar}>
-        {inicio}
-        <span className="item-corpo">
-          <span className="item-titulo">{titulo}</span>
-          <span className="suave pequeno linha-sub">{subtitulo}</span>
-        </span>
-        {fim}
-        <span className="expandir" aria-hidden="true">
-          <Icone nome="chevron" tamanho={16} />
-        </span>
-      </button>
+      <Deslizante onEditar={onEditar} onExcluir={onExcluir} rotuloExcluir={rotuloExcluir}>
+        <button type="button" className="linha-botao" aria-expanded={aberto} onClick={onAlternar}>
+          {inicio}
+          <span className="item-corpo">
+            <span className="item-titulo">{titulo}</span>
+            <span className="suave pequeno linha-sub">{subtitulo}</span>
+          </span>
+          {fim}
+          <span className="expandir" aria-hidden="true">
+            <Icone nome="chevron" tamanho={16} />
+          </span>
+        </button>
+      </Deslizante>
       {aberto && <div className="linha-detalhe">{children}</div>}
     </li>
   );
@@ -448,6 +452,8 @@ export default function EventoDashboard() {
                     key={gasto.id}
                     aberto={abertos.has(gasto.id)}
                     onAlternar={() => alternar(gasto.id)}
+                    onEditar={podeMexerNoGasto(gasto) ? () => setFormGasto({ gasto }) : undefined}
+                    onExcluir={podeMexerNoGasto(gasto) ? () => excluirGasto(gasto) : undefined}
                     inicio={dadosCategoria(gasto.categoria)
                       ? <span className="icone-categoria" title={dadosCategoria(gasto.categoria).nome}>{dadosCategoria(gasto.categoria).emoji}</span>
                       : <Avatar nome={gasto.pagoPor.nome} />}
@@ -541,6 +547,9 @@ export default function EventoDashboard() {
                     key={p.id}
                     aberto={abertos.has(p.id)}
                     onAlternar={() => alternar(p.id)}
+                    onEditar={ehDono ? () => setEditandoPessoa(p) : undefined}
+                    onExcluir={ehDono && !ehEu ? () => removerPessoa(p) : undefined}
+                    rotuloExcluir="Remover"
                     inicio={<Avatar nome={p.nome} />}
                     titulo={ehEu ? `${p.nome} (você)` : p.nome}
                     subtitulo={<>Pagou {formatarReais(p.pagou)}<br />Consumiu {formatarReais(p.devia)}</>}
@@ -600,6 +609,8 @@ export default function EventoDashboard() {
                       key={pg.id}
                       aberto={abertos.has(pg.id)}
                       onAlternar={() => alternar(pg.id)}
+                      onExcluir={mexe ? () => desfazerPagamento(pg.id) : undefined}
+                      rotuloExcluir="Desfazer"
                       inicio={<Avatar nome={pg.de.nome} />}
                       titulo={`${nome(pg.de)} pagou ${pg.para.id === eu ? "você" : pg.para.nome}`}
                       subtitulo={dataCurta(pg.createdAt)}
