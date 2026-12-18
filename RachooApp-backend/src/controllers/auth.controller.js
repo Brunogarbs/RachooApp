@@ -65,6 +65,8 @@ async function enviarConfirmacao(user, convite) {
   }
 }
 
+const ERRO_ACEITE = "Para criar a conta, confirme que tem 18 anos ou mais e aceita os Termos de uso e a Política de privacidade";
+
 export async function register(req, res) {
   const nome = texto(req.body?.nome);
   const email = normalizarEmail(req.body?.email);
@@ -79,6 +81,9 @@ export async function register(req, res) {
   if (erroSenha(senha)) {
     return res.status(400).json({ error: erroSenha(senha) });
   }
+  if (req.body?.aceiteTermos !== true) {
+    return res.status(400).json({ error: ERRO_ACEITE });
+  }
 
   const senhaHash = await bcrypt.hash(senha, 10);
   const existente = await prisma.user.findFirst({ where: { email: filtroEmail(email) } });
@@ -92,11 +97,11 @@ export async function register(req, res) {
     // de confirmar, então não há o que perder.
     user = await prisma.user.update({
       where: { id: existente.id },
-      data: { nome, senha: senhaHash }
+      data: { nome, senha: senhaHash, termosAceitosEm: new Date() }
     });
   } else {
     user = await prisma.user.create({
-      data: { nome, email, senha: senhaHash }
+      data: { nome, email, senha: senhaHash, termosAceitosEm: new Date() }
     });
   }
 
@@ -265,6 +270,10 @@ export async function entrarComGoogle(req, res) {
   let novo = false;
 
   if (!user) {
+    // Conta nova: o site mostra o aviso de idade e Termos junto do botão
+    if (req.body?.aceiteTermos !== true) {
+      return res.status(400).json({ error: ERRO_ACEITE });
+    }
     novo = true;
     user = await prisma.user.create({
       data: {
@@ -272,10 +281,15 @@ export async function entrarComGoogle(req, res) {
         email,
         senha: null,
         googleId: google.googleId,
-        emailVerificadoEm: new Date()
+        emailVerificadoEm: new Date(),
+        termosAceitosEm: new Date()
       }
     });
   } else if (!user.googleId || !user.emailVerificadoEm) {
+    const nuncaConfirmada = !user.emailVerificadoEm;
+    if (nuncaConfirmada && req.body?.aceiteTermos !== true) {
+      return res.status(400).json({ error: ERRO_ACEITE });
+    }
     if (user.googleId && user.googleId !== google.googleId) {
       return res.status(409).json({ error: "Este email já está ligado a outra conta Google" });
     }
@@ -290,11 +304,12 @@ export async function entrarComGoogle(req, res) {
           emailVerificadoEm: new Date(),
           verificacaoTokenHash: null,
           verificacaoExpiraEm: null,
-          tokenVersao: { increment: 1 }
+          tokenVersao: { increment: 1 },
+          termosAceitosEm: new Date()
         })
       }
     });
-    if (!user.emailVerificadoEm) await prisma.pushInscricao.deleteMany({ where: { userId: user.id } });
+    if (nuncaConfirmada) await prisma.pushInscricao.deleteMany({ where: { userId: user.id } });
   } else if (user.googleId !== google.googleId) {
     return res.status(409).json({ error: "Este email já está ligado a outra conta Google" });
   }

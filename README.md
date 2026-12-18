@@ -107,12 +107,12 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação. Senha: 8+ caracteres, com maiúscula, minúscula, número e caractere especial (senhas antigas continuam valendo) |
+| POST | `/auth/register` | `{ nome, email, senha, aceiteTermos: true }` → `{ email, emailEnviado }` e manda o link de confirmação. Senha: 8+ caracteres, com maiúscula, minúscula, número e caractere especial (senhas antigas continuam valendo). `aceiteTermos` (18+ e Termos) é obrigatório e a data fica em `termosAceitosEm` |
 | POST | `/auth/login` | `{ email, senha }` → `{ token, user }`; `403` com `codigo: "email_nao_confirmado"` se faltar confirmar |
 | POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
 | POST | `/auth/esqueci-senha` | `{ email }` → sempre `202`; manda link para criar senha nova (vale 1h) |
-| POST | `/auth/google` | `{ credencial, convite? }` (ID token do botão do Google) → `{ token, user, novo }`. Cria a conta já confirmada ou entra na conta com o mesmo email |
+| POST | `/auth/google` | `{ credencial, convite?, aceiteTermos }` (ID token do botão do Google) → `{ token, user, novo }`. Cria a conta já confirmada ou entra na conta com o mesmo email. Para conta nova, `aceiteTermos: true` é obrigatório (o site mostra o aviso junto do botão) |
 | POST | `/auth/redefinir-senha` | `{ token, senha }` → `{ token, user }` (também confirma o email) |
 | GET | `/me/buscar-usuario?email=` | `{ cadastrado, nome? }`: se o email já tem conta confirmada |
 | GET | `/convites/:codigo` | Público: `{ evento, organizador }` do link de convite |
@@ -144,7 +144,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/pessoas/:id/lembrete` | Lembrete de pagamento por email (organizador ou quem tem a receber; 1 por hora) |
 | GET/PUT/DELETE | `/eventos/:id/foto` | Foto do evento (PUT com a imagem no corpo, até 1 MB; só o organizador muda) |
 | GET | `/eventos/:id/historico?antes=` | Histórico do evento (quem lançou, editou ou excluiu gastos, pagamentos, pessoas, troca de PIX), 30 por página do mais novo ao mais antigo; `antes` = id do último item. Qualquer pessoa do evento vê |
-| GET | `/me/dados` | Baixar meus dados (LGPD): JSON com conta, eventos, gastos, pagamentos e ações. Sem hash de senha, tokens nem arquivos de comprovante |
+| GET | `/me/dados` | Baixar meus dados (LGPD): JSON só com os dados da própria conta (seus eventos, sua parte nos gastos, seus pagamentos, sua chave PIX, tipo das suas ações). Nomes, emails e PIX de outras pessoas não entram; nem hash de senha, tokens ou arquivos de comprovante |
 | GET | `/push/chave` | Chave pública VAPID para o navegador se inscrever no push |
 | POST/DELETE | `/push/inscrever` | Liga (corpo: o `PushSubscription` do navegador) ou desliga (`{ endpoint }`) as notificações deste aparelho. Só aceita serviços de push conhecidos (Google, Mozilla, Apple, Microsoft) |
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |

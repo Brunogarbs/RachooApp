@@ -29,15 +29,16 @@ export function AuthProvider({ children }) {
 
   // Login (ou cadastro) com o Google: credencial = ID token do botão
   async function entrarComGoogle(credencial, convite) {
-    const { data } = await api.post("/auth/google", { credencial, convite: convite || undefined });
+    // O aviso de idade e Termos fica junto do botão do Google (vale para conta nova)
+    const { data } = await api.post("/auth/google", { credencial, convite: convite || undefined, aceiteTermos: true });
     salvarSessao(data);
     return data;
   }
 
   // A conta só entra depois de confirmar o email: devolve { email, emailEnviado }
   // convite: código do link de convite que trouxe a pessoa (opcional)
-  async function register(nome, email, senha, convite) {
-    const { data } = await api.post("/auth/register", { nome, email, senha, convite: convite || undefined });
+  async function register(nome, email, senha, convite, aceiteTermos) {
+    const { data } = await api.post("/auth/register", { nome, email, senha, convite: convite || undefined, aceiteTermos });
     return data;
   }
 
