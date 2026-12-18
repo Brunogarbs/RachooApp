@@ -107,7 +107,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação |
+| POST | `/auth/register` | `{ nome, email, senha }` → `{ email, emailEnviado }` e manda o link de confirmação. Senha: 8+ caracteres, com letras e números |
 | POST | `/auth/login` | `{ email, senha }` → `{ token, user }`; `403` com `codigo: "email_nao_confirmado"` se faltar confirmar |
 | POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
@@ -122,7 +122,8 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/me` | Usuário logado |
 | PUT | `/me` | Trocar o nome `{ nome }` |
 | PUT | `/me/senha` | Trocar a senha `{ senhaAtual, novaSenha }` |
-| GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome }` |
+| DELETE | `/me` | Excluir a conta `{ senha }`: apaga os eventos que a pessoa organiza; nos outros ela fica sem conta vinculada |
+| GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome, descricao?, icone? }` (quem cria entra como pessoa do evento) |
 | POST | `/eventos/exemplos` | Cria 3 eventos de exemplo (só se o usuário ainda não organiza nenhum evento; senão `409`) |
 | GET/PUT/DELETE | `/eventos/:id` | Detalhar / renomear / excluir (cascata) |
 | POST | `/pessoas` | `{ nome, eventoId, email?, pixTipo?, pixChave?, enviarConvite? }`; com email, manda convite (resposta traz `conviteEnviado`) |
@@ -137,6 +138,9 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/dashboard/evento/:eventoId` | Resumo, saldos, acerto, pagamentos e gastos (dono e participantes) |
 | POST | `/pagamentos` | Registrar pagamento `{ eventoId, deId, paraId, valor }` (não pode passar do pendente) |
 | DELETE | `/pagamentos/:id` | Desfazer pagamento |
+| GET/PUT | `/pessoas/meus-dados/:eventoId` | Quem participa vê e edita o próprio nome e PIX no evento |
+| POST | `/pessoas/:id/lembrete` | Lembrete de pagamento por email (organizador ou quem tem a receber; 1 por hora) |
+| GET/PUT/DELETE | `/eventos/:id/foto` | Foto do evento (PUT com a imagem no corpo, até 1 MB; só o organizador muda) |
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
 | GET | `/comprovantes/:id` | Baixar o arquivo (qualquer pessoa do evento) |
 | DELETE | `/comprovantes/:id` | Apagar comprovante |

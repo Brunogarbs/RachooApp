@@ -7,6 +7,9 @@ import BarraTopo from "../components/BarraTopo";
 import Avatar from "../components/Avatar";
 import Icone from "../components/Icone";
 import { SeletorTema } from "../components/MenuLateral";
+import Folha from "../components/Folha";
+import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
+import { senhaValida } from "../utils/senha";
 
 export default function Conta() {
   const { user, atualizarUsuario, logout } = useContext(AuthContext);
@@ -17,7 +20,12 @@ export default function Conta() {
   const [salvandoNome, setSalvandoNome] = useState(false);
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
+  const [repetirSenha, setRepetirSenha] = useState("");
   const [salvandoSenha, setSalvandoSenha] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [senhaExcluir, setSenhaExcluir] = useState("");
+  const [confirmaExcluir, setConfirmaExcluir] = useState(false);
+  const [apagando, setApagando] = useState(false);
 
   async function salvarNome(e) {
     e.preventDefault();
@@ -40,11 +48,25 @@ export default function Conta() {
       await api.put("/me/senha", { senhaAtual, novaSenha });
       setSenhaAtual("");
       setNovaSenha("");
+      setRepetirSenha("");
       avisar("Senha trocada");
     } catch (err) {
       avisar(mensagemErro(err), "erro");
     } finally {
       setSalvandoSenha(false);
+    }
+  }
+
+  async function excluirConta(e) {
+    e.preventDefault();
+    setApagando(true);
+    try {
+      await api.delete("/me", { data: { senha: senhaExcluir } });
+      logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      avisar(mensagemErro(err), "erro");
+      setApagando(false);
     }
   }
 
@@ -80,21 +102,15 @@ export default function Conta() {
 
         <h2 className="secao-titulo">Senha</h2>
         <form className="cartao cartao-form" onSubmit={trocarSenha}>
-          <label className="campo">
-            <span>Senha atual</span>
-            <input type="password" value={senhaAtual} onChange={e => setSenhaAtual(e.target.value)} autoComplete="current-password" />
-          </label>
-          <label className="campo">
-            <span>Nova senha</span>
-            <input
-              type="password"
-              value={novaSenha}
-              onChange={e => setNovaSenha(e.target.value)}
-              autoComplete="new-password"
-              placeholder="Pelo menos 6 caracteres"
-            />
-          </label>
-          <button className="btn btn-largo btn-cinza" disabled={salvandoSenha || !senhaAtual || novaSenha.length < 6}>
+          <CampoSenha rotulo="Senha atual" valor={senhaAtual} onChange={setSenhaAtual} />
+          <CamposSenhaNova
+            senha={novaSenha}
+            onSenha={setNovaSenha}
+            repetir={repetirSenha}
+            onRepetir={setRepetirSenha}
+            rotulo="Nova senha"
+          />
+          <button className="btn btn-largo btn-cinza" disabled={salvandoSenha || !senhaAtual || !senhaValida(novaSenha) || novaSenha !== repetirSenha}>
             <Icone nome="cadeado" tamanho={18} />
             {salvandoSenha ? "Trocando…" : "Trocar senha"}
           </button>
@@ -109,6 +125,30 @@ export default function Conta() {
           <Icone nome="sair" tamanho={18} />
           Sair da conta
         </button>
+
+        <button type="button" className="btn-texto perigo excluir-conta" onClick={() => setExcluindo(true)}>
+          Excluir minha conta
+        </button>
+
+        {excluindo && (
+          <Folha titulo="Excluir conta" onClose={() => setExcluindo(false)}>
+            <form onSubmit={excluirConta}>
+              <p className="entrada-texto">
+                Esta ação não pode ser desfeita. Os <strong>eventos que você organiza</strong> serão apagados,
+                com gastos, pagamentos e comprovantes. Nos eventos dos outros, você continua na conta deles,
+                só que sem acesso.
+              </p>
+              <CampoSenha rotulo="Digite sua senha para confirmar" valor={senhaExcluir} onChange={setSenhaExcluir} autoFocus />
+              <label className="opcao pequeno" style={{ marginBottom: 16 }}>
+                <input type="checkbox" checked={confirmaExcluir} onChange={e => setConfirmaExcluir(e.target.checked)} />
+                <span>Entendi que vou perder o acesso e os eventos que organizo</span>
+              </label>
+              <button className="btn btn-largo btn-perigo" disabled={apagando || !senhaExcluir || !confirmaExcluir}>
+                {apagando ? "Excluindo…" : "Excluir conta para sempre"}
+              </button>
+            </form>
+          </Folha>
+        )}
       </main>
     </>
   );

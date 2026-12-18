@@ -32,3 +32,14 @@ test("CNPJ: numérico e alfanumérico, com máscara", () => {
   assert.deepEqual(normalizarChavePix("CNPJ", "12.abc.345/01de-35"), { chave: "12ABC34501DE35" });
   assert.ok(normalizarChavePix("CNPJ", "12.ABC.345/01DE-36").erro);
 });
+
+test("senha forte: 8+ caracteres com letras e números", async () => {
+  const { erroSenha } = await import("../src/utils/http.js");
+  assert.equal(erroSenha("senha123"), null);
+  assert.equal(erroSenha("Ação2026"), null);
+  assert.match(erroSenha("abc12"), /8 caracteres/);
+  assert.match(erroSenha("somenteletras"), /letras e números/);
+  assert.match(erroSenha("12345678"), /letras e números/);
+  assert.match(erroSenha("a1".repeat(40)), /72/);
+  assert.match(erroSenha(undefined), /8 caracteres/);
+});

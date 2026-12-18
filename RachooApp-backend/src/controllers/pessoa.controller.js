@@ -1,8 +1,15 @@
 import { prisma } from "../lib/prisma.js";
-import { buscarEventoDoUsuario, buscarPessoaDoUsuario } from "../utils/acesso.js";
-import { emailValido, filtroEmail, normalizarEmail, texto } from "../utils/http.js";
+import { buscarAcessoEvento, buscarEventoDoUsuario, buscarPessoaDoUsuario } from "../utils/acesso.js";
+import { emailValido, filtroEmail, formatarCentavos, normalizarEmail, texto } from "../utils/http.js";
 import { normalizarChavePix } from "../utils/pix.js";
-import { buscarUsuarioConfirmado, conviteEnviadoHaPouco, enviarConvite } from "../services/convite.service.js";
+import {
+  buscarUsuarioConfirmado,
+  conviteEnviadoHaPouco,
+  enviarConvite,
+  enviarLembrete,
+  lembreteEnviadoHaPouco
+} from "../services/convite.service.js";
+import { calcularDivisaoFinal } from "../services/divisao.service.js";
 
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
 function lerPix(body) {
@@ -226,4 +233,93 @@ export async function updatePix(req, res) {
   });
 
   return res.json(pessoaAtualizada);
+}
+
+// Lembrete de pagamento por email. Pode mandar: o organizador ou alguém que
+// tem a receber dessa pessoa. Um por hora para cada pessoa.
+export async function enviarLembretePagamento(req, res) {
+  const pessoa = await prisma.pessoa.findUnique({ where: { id: String(req.params.id) } });
+  if (!pessoa) {
+    return res.status(404).json({ error: "Pessoa não encontrada" });
+  }
+  const acesso = await buscarAcessoEvento(pessoa.eventoId, req.userId);
+
+  const transferencias = await calcularDivisaoFinal(pessoa.eventoId);
+  const dividas = transferencias.filter(t => t.de.id === pessoa.id);
+  const podeLembrar = acesso.papel === "dono" || dividas.some(t => t.para.id === acesso.minhaPessoaId);
+
+  if (!podeLembrar) {
+    return res.status(403).json({ error: "Só quem organiza ou quem tem a receber pode mandar lembrete" });
+  }
+  if (!dividas.length) {
+    return res.status(400).json({ error: `${pessoa.nome} não tem nada pendente` });
+  }
+  if (!pessoa.email) {
+    return res.status(400).json({ error: `${pessoa.nome} não tem email cadastrado` });
+  }
+  if (lembreteEnviadoHaPouco(pessoa)) {
+    return res.status(429).json({ error: "Já foi mandado um lembrete na última hora. Tente mais tarde." });
+  }
+
+  const quemLembra = await prisma.user.findUnique({ where: { id: req.userId }, select: { nome: true } });
+  const totalCentavos = dividas.reduce((soma, t) => soma + Math.round(t.valor * 100), 0);
+  const enviado = await enviarLembrete({
+    pessoa,
+    evento: acesso.evento,
+    quemLembra: quemLembra.nome,
+    total: formatarCentavos(totalCentavos),
+    dividas: dividas.map(t => ({ para: t.para.nome, valor: formatarCentavos(Math.round(t.valor * 100)) }))
+  });
+  if (!enviado) {
+    return res.status(502).json({ error: "Não foi possível enviar o email agora. Tente de novo daqui a pouco." });
+  }
+  return res.json({ enviado: true });
+}
+
+// Quem participa edita os próprios dados no evento: nome e PIX.
+// (O email é o da conta, que vincula a pessoa a ela.)
+export async function atualizarMeusDados(req, res) {
+  const acesso = await buscarAcessoEvento(req.params.eventoId, req.userId);
+  if (!acesso.minhaPessoaId) {
+    return res.status(404).json({ error: "Você não está neste evento" });
+  }
+
+  const data = {};
+  if (req.body?.nome !== undefined) {
+    data.nome = texto(req.body.nome);
+    if (!data.nome) {
+      return res.status(400).json({ error: "Nome é obrigatório" });
+    }
+  }
+  if (req.body?.pixTipo !== undefined || req.body?.pixChave !== undefined) {
+    const pix = lerPix(req.body);
+    if (pix.erro) {
+      return res.status(400).json({ error: pix.erro });
+    }
+    data.pixTipo = pix.pixTipo;
+    data.pixChave = pix.pixChave;
+  }
+
+  const pessoa = await prisma.pessoa.update({
+    where: { id: acesso.minhaPessoaId },
+    data,
+    select: { id: true, nome: true, email: true, pixTipo: true, pixChave: true }
+  });
+  return res.json(pessoa);
+}
+
+// Meus dados no evento (para preencher a tela)
+export async function verMeusDados(req, res) {
+  const acesso = await buscarAcessoEvento(req.params.eventoId, req.userId);
+  if (!acesso.minhaPessoaId) {
+    return res.status(404).json({ error: "Você não está neste evento" });
+  }
+  const [pessoa, user] = await Promise.all([
+    prisma.pessoa.findUnique({
+      where: { id: acesso.minhaPessoaId },
+      select: { id: true, nome: true, email: true, pixTipo: true, pixChave: true }
+    }),
+    prisma.user.findUnique({ where: { id: req.userId }, select: { email: true } })
+  ]);
+  return res.json({ ...pessoa, email: pessoa.email ?? user.email, evento: { id: acesso.evento.id, nome: acesso.evento.nome } });
 }

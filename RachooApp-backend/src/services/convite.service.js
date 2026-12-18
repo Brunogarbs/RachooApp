@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma.js";
-import { emailDeConvite, enviarEmail, urlDoApp } from "../lib/email.js";
+import { emailDeConvite, emailDeLembrete, enviarEmail, urlDoApp } from "../lib/email.js";
 import { filtroEmail } from "../utils/http.js";
 
 // Um convite por pessoa por minuto: ninguém enche a caixa dos outros
@@ -45,6 +45,42 @@ export async function enviarConvite({ pessoa, evento, quemConvida }) {
     return true;
   } catch (err) {
     console.error(`Convite não enviado: ${err.message}`);
+    return false;
+  }
+}
+
+// Um lembrete de pagamento por pessoa por hora
+export const INTERVALO_LEMBRETE_MS = 60 * 60 * 1000;
+
+export function lembreteEnviadoHaPouco(pessoa) {
+  return Boolean(pessoa.lembreteEnviadoEm) &&
+    Date.now() - pessoa.lembreteEnviadoEm.getTime() < INTERVALO_LEMBRETE_MS;
+}
+
+// Manda por email o lembrete do que a pessoa deve no evento. Devolve true se saiu.
+export async function enviarLembrete({ pessoa, evento, quemLembra, total, dividas }) {
+  const user = await buscarUsuarioConfirmado(pessoa.email);
+  const app = urlDoApp();
+  const link = user
+    ? `${app}/eventos/${evento.id}`
+    : `${app}/convite/${evento.codigoConvite}?email=${encodeURIComponent(pessoa.email)}`;
+
+  await prisma.pessoa.update({ where: { id: pessoa.id }, data: { lembreteEnviadoEm: new Date() } });
+
+  try {
+    await enviarEmail(emailDeLembrete({
+      para: pessoa.email,
+      nome: user?.nome ?? pessoa.nome,
+      quemLembra,
+      evento: evento.nome,
+      total,
+      dividas,
+      link,
+      temConta: Boolean(user)
+    }));
+    return true;
+  } catch (err) {
+    console.error(`Lembrete não enviado: ${err.message}`);
     return false;
   }
 }

@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
+import { CampoSenha } from "../components/CampoSenha";
 
 // Aberta pelo link do email. Pede a senha para só quem criou a conta
 // poder ativá-la; com ela, já entra.
@@ -24,7 +25,7 @@ export default function ConfirmarEmail() {
     setEnviando(true);
     try {
       await confirmarEmail(token, senha);
-      navigate(convite ? `/convite/${encodeURIComponent(convite)}` : "/eventos", { replace: true });
+      navigate(convite ? `/convite/${encodeURIComponent(convite)}?novo=1` : "/eventos", { replace: true });
     } catch (err) {
       if (err?.response?.data?.codigo === "token_invalido") {
         setLinkInvalido(true);
@@ -55,17 +56,7 @@ export default function ConfirmarEmail() {
       <p className="entrada-texto">Para ativar sua conta, digite a senha que você criou no cadastro.</p>
 
       <form onSubmit={handleSubmit}>
-        <label className="campo">
-          <span>Senha</span>
-          <input
-            type="password"
-            value={senha}
-            onChange={e => setSenha(e.target.value)}
-            autoComplete="current-password"
-            autoFocus
-            required
-          />
-        </label>
+        <CampoSenha rotulo="Senha" valor={senha} onChange={setSenha} autoFocus />
 
         {erro && <p className="erro" role="alert">{erro}</p>}
 

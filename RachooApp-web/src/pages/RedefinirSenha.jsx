@@ -2,6 +2,8 @@ import { useContext, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
+import { CamposSenhaNova } from "../components/CampoSenha";
+import { senhaValida } from "../utils/senha";
 
 // Aberta pelo link do email "Esqueci minha senha". Salva e já entra.
 export default function RedefinirSenha() {
@@ -19,6 +21,10 @@ export default function RedefinirSenha() {
   async function handleSubmit(e) {
     e.preventDefault();
     setErro("");
+    if (!senhaValida(senha)) {
+      setErro("A senha precisa de 8 caracteres ou mais, com letras e números");
+      return;
+    }
     if (senha !== repetir) {
       setErro("As senhas não são iguais");
       return;
@@ -53,31 +59,9 @@ export default function RedefinirSenha() {
       <span className="marca">rachoo</span>
       <h1 className="entrada-lema">Nova senha</h1>
       <form onSubmit={handleSubmit}>
-        <label className="campo">
-          <span>Nova senha</span>
-          <input
-            type="password"
-            value={senha}
-            onChange={e => setSenha(e.target.value)}
-            autoComplete="new-password"
-            minLength={6}
-            autoFocus
-            required
-          />
-        </label>
-        <label className="campo">
-          <span>Repita a senha</span>
-          <input
-            type="password"
-            value={repetir}
-            onChange={e => setRepetir(e.target.value)}
-            autoComplete="new-password"
-            minLength={6}
-            required
-          />
-        </label>
+        <CamposSenhaNova senha={senha} onSenha={setSenha} repetir={repetir} onRepetir={setRepetir} rotulo="Nova senha" autoFocus />
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <button type="submit" className="btn btn-largo" disabled={enviando}>
+        <button type="submit" className="btn btn-largo" disabled={enviando || !senhaValida(senha) || senha !== repetir}>
           Salvar e entrar
         </button>
       </form>

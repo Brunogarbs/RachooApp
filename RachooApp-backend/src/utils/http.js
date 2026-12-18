@@ -27,3 +27,11 @@ export function filtroEmail(email) {
 export function formatarCentavos(centavos) {
   return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
 }
+
+// Senha forte: 8+ caracteres, com letra e número (bcrypt só usa 72 bytes)
+export function erroSenha(senha) {
+  if (typeof senha !== "string" || senha.length < 8) return "A senha deve ter pelo menos 8 caracteres";
+  if (Buffer.byteLength(senha) > 72) return "A senha pode ter no máximo 72 caracteres";
+  if (!/\p{L}/u.test(senha) || !/\d/.test(senha)) return "A senha precisa ter letras e números";
+  return null;
+}

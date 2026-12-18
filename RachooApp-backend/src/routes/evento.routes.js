@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import {
   createEvento,
@@ -7,7 +7,11 @@ import {
   updateEvento,
   deleteEvento,
   createExemplos,
-  novoLinkConvite
+  novoLinkConvite,
+  enviarFotoEvento,
+  apagarFotoEvento,
+  verFotoEvento,
+  FOTO_MAXIMA
 } from "../controllers/evento.controller.js";
 
 const router = Router();
@@ -21,5 +25,8 @@ router.get("/:id", getEventoById);
 router.put("/:id", updateEvento);
 router.delete("/:id", deleteEvento);
 router.post("/:id/convite/novo", novoLinkConvite);
+router.get("/:id/foto", verFotoEvento);
+router.put("/:id/foto", express.raw({ type: () => true, limit: FOTO_MAXIMA }), enviarFotoEvento);
+router.delete("/:id/foto", apagarFotoEvento);
 
 export default router;

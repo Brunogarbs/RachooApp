@@ -4,6 +4,8 @@ import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
 import ReenviarConfirmacao from "../components/ReenviarConfirmacao";
 import { codigoDoVoltar, destinoSeguro } from "../utils/voltar";
+import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
+import { senhaValida } from "../utils/senha";
 
 export default function Login() {
   const { login, register, esqueciSenha } = useContext(AuthContext);
@@ -18,6 +20,7 @@ export default function Login() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState(params.get("email") || "");
   const [senha, setSenha] = useState("");
+  const [repetir, setRepetir] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   // Login recusado porque o email ainda não foi confirmado
@@ -49,15 +52,18 @@ export default function Login() {
         await esqueciSenha(email);
         setModo("esqueci-enviado");
       } else if (cadastro) {
+        if (!senhaValida(senha)) throw new Error("A senha precisa de 8 caracteres ou mais, com letras e números");
+        if (senha !== repetir) throw new Error("As senhas não são iguais");
         setCadastrado(await register(nome, email, senha, convite));
         setSenha("");
+        setRepetir("");
         setModo("confira");
       } else {
         await login(email, senha);
         navigate(voltar || "/eventos");
       }
     } catch (err) {
-      setErro(mensagemErro(err));
+      setErro(err.response ? mensagemErro(err) : err.message);
       setNaoConfirmado(err?.response?.data?.codigo === "email_nao_confirmado");
     } finally {
       setEnviando(false);
@@ -175,21 +181,19 @@ export default function Login() {
           />
         </label>
 
-        <label className="campo">
-          <span>Senha</span>
-          <input
-            type="password"
-            value={senha}
-            onChange={e => setSenha(e.target.value)}
-            autoComplete={cadastro ? "new-password" : "current-password"}
-            minLength={cadastro ? 6 : undefined}
-            required
-          />
-        </label>
+        {cadastro ? (
+          <CamposSenhaNova senha={senha} onSenha={setSenha} repetir={repetir} onRepetir={setRepetir} />
+        ) : (
+          <CampoSenha rotulo="Senha" valor={senha} onChange={setSenha} />
+        )}
 
         {erro && <p className="erro" role="alert">{erro}</p>}
 
-        <button type="submit" className="btn btn-largo" disabled={enviando}>
+        <button
+          type="submit"
+          className="btn btn-largo"
+          disabled={enviando || (cadastro && (!senhaValida(senha) || senha !== repetir))}
+        >
           {cadastro ? "Criar conta" : "Entrar"}
         </button>
       </form>
