@@ -10,6 +10,22 @@ import {
   lembreteEnviadoHaPouco
 } from "../services/convite.service.js";
 import { calcularDivisaoFinal } from "../services/divisao.service.js";
+import { registrar } from "../services/historico.service.js";
+
+// Histórico: mudança de nome e de chave PIX (a de PIX importa para a
+// confiança do grupo: todos veem quem trocou a chave de quem).
+async function registrarMudancasPessoa(antes, depois, userId) {
+  const eventoId = antes.eventoId;
+  if (antes.nome !== depois.nome) {
+    await registrar({ eventoId, userId, tipo: "pessoa_editada", texto: `mudou o nome de ${antes.nome} para ${depois.nome}` });
+  }
+  if (antes.pixChave !== depois.pixChave || antes.pixTipo !== depois.pixTipo) {
+    const propria = antes.userId === userId;
+    const acao = depois.pixChave ? (propria ? "atualizou a chave PIX" : `mudou a chave PIX de ${depois.nome}`)
+      : (propria ? "removeu a chave PIX" : `removeu a chave PIX de ${depois.nome}`);
+    await registrar({ eventoId, userId, tipo: "pix_alterado", texto: acao });
+  }
+}
 
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
 function lerPix(body) {
@@ -90,6 +106,8 @@ export async function createPessoa(req, res) {
     conviteEnviado = await enviarConvite({ pessoa, evento, quemConvida });
   }
 
+  await registrar({ eventoId: evento.id, userId: req.userId, tipo: "pessoa_adicionada", texto: `adicionou ${pessoa.nome}` });
+
   return res.status(201).json({ ...pessoa, conviteEnviado });
 }
 
@@ -159,6 +177,7 @@ export async function deletePessoa(req, res) {
   }
 
   await prisma.pessoa.delete({ where: { id: pessoa.id } });
+  await registrar({ eventoId: pessoa.eventoId, userId: req.userId, tipo: "pessoa_removida", texto: `removeu ${pessoa.nome}` });
 
   return res.status(204).send();
 }
@@ -214,6 +233,7 @@ export async function updatePessoa(req, res) {
     where: { id: pessoa.id },
     data
   });
+  await registrarMudancasPessoa(pessoa, pessoaAtualizada, req.userId);
 
   return res.json(pessoaAtualizada);
 }
@@ -231,6 +251,7 @@ export async function updatePix(req, res) {
     where: { id: pessoa.id },
     data: { pixTipo: pix.pixTipo, pixChave: pix.pixChave }
   });
+  await registrarMudancasPessoa(pessoa, pessoaAtualizada, req.userId);
 
   return res.json(pessoaAtualizada);
 }
@@ -300,11 +321,15 @@ export async function atualizarMeusDados(req, res) {
     data.pixChave = pix.pixChave;
   }
 
+  const antes = await prisma.pessoa.findUnique({ where: { id: acesso.minhaPessoaId } });
   const pessoa = await prisma.pessoa.update({
     where: { id: acesso.minhaPessoaId },
     data,
-    select: { id: true, nome: true, email: true, pixTipo: true, pixChave: true }
+    select: { id: true, nome: true, email: true, pixTipo: true, pixChave: true, eventoId: true, userId: true }
   });
+  await registrarMudancasPessoa(antes, pessoa, req.userId);
+  delete pessoa.eventoId;
+  delete pessoa.userId;
   return res.json(pessoa);
 }
 

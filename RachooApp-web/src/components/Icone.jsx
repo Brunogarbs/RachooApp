@@ -79,6 +79,12 @@ const CAMINHOS = {
   olhoFechado: <path d="M3 3l18 18M10.6 5.6A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.4 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 004.2 4.2" />,
   certo: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   ponto: <circle cx="12" cy="12" r="2.5" fill="currentColor" />,
+  relogio: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
   sino: <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2H4.5zM10 20.5a2 2 0 004 0" />,
   info: (
     <>

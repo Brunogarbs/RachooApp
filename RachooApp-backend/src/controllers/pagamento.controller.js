@@ -4,6 +4,7 @@ import { buscarAcessoEvento } from "../utils/acesso.js";
 import { paraCentavos } from "../utils/dinheiro.js";
 import { serializarPagamento } from "../utils/serializar.js";
 import { formatarCentavos } from "../utils/http.js";
+import { registrar, reais } from "../services/historico.service.js";
 
 // Dono do evento pode tudo; participante só mexe em pagamentos em que ele
 // é quem paga ou quem recebe.
@@ -55,12 +56,22 @@ export async function createPagamento(req, res) {
     include: { de: { select: { id: true, nome: true } }, para: { select: { id: true, nome: true } } }
   });
 
+  await registrar({
+    eventoId: acesso.evento.id,
+    userId: req.userId,
+    tipo: "pagamento_registrado",
+    texto: `registrou que ${pagamento.de.nome} pagou ${reais(centavos)} a ${pagamento.para.nome}`
+  });
+
   return res.status(201).json(serializarPagamento(pagamento));
 }
 
 // Desfazer pagamento
 export async function deletePagamento(req, res) {
-  const pagamento = await prisma.pagamento.findUnique({ where: { id: req.params.id } });
+  const pagamento = await prisma.pagamento.findUnique({
+    where: { id: String(req.params.id) },
+    include: { de: { select: { nome: true } }, para: { select: { nome: true } } }
+  });
 
   if (!pagamento) {
     return res.status(404).json({ error: "Pagamento não encontrado" });
@@ -72,6 +83,12 @@ export async function deletePagamento(req, res) {
   }
 
   await prisma.pagamento.delete({ where: { id: pagamento.id } });
+  await registrar({
+    eventoId: pagamento.eventoId,
+    userId: req.userId,
+    tipo: "pagamento_desfeito",
+    texto: `desfez o pagamento de ${reais(pagamento.valorCentavos)} de ${pagamento.de.nome} a ${pagamento.para.nome}`
+  });
 
   return res.status(204).send();
 }

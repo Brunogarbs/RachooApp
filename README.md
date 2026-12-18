@@ -143,6 +143,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET/PUT | `/pessoas/meus-dados/:eventoId` | Quem participa vê e edita o próprio nome e PIX no evento |
 | POST | `/pessoas/:id/lembrete` | Lembrete de pagamento por email (organizador ou quem tem a receber; 1 por hora) |
 | GET/PUT/DELETE | `/eventos/:id/foto` | Foto do evento (PUT com a imagem no corpo, até 1 MB; só o organizador muda) |
+| GET | `/eventos/:id/historico?antes=` | Histórico do evento (quem lançou, editou ou excluiu gastos, pagamentos, pessoas, troca de PIX), 30 por página do mais novo ao mais antigo; `antes` = id do último item. Qualquer pessoa do evento vê |
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
 | GET | `/comprovantes/:id` | Baixar o arquivo (qualquer pessoa do evento) |
 | DELETE | `/comprovantes/:id` | Apagar comprovante |

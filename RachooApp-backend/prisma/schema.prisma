@@ -33,6 +33,7 @@ model User {
 
   eventos Evento[]
   gastosCriados Gasto[] @relation("CriadoPor")
+  atividades    Atividade[]
   pessoas Pessoa[]
 }
 
@@ -51,6 +52,7 @@ model Evento {
   codigoConvite String   @unique
   pessoas    Pessoa[]
   gastos     Gasto[]
+  atividades Atividade[]
   pagamentos Pagamento[]
   comprovantes Comprovante[]
   createdAt  DateTime    @default(now())
@@ -170,4 +172,25 @@ model EventoFoto {
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   tipo     String
   dados    Bytes
+}
+
+// Histórico do evento: quem fez o quê. O texto já sai pronto ("lançou
+// \"Mercado\" de R$ 90,00") para continuar legível depois que o gasto ou a
+// pessoa forem apagados.
+model Atividade {
+  id        String   @id @default(uuid())
+  eventoId  String
+  evento    Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  autorId   String?
+  autor     User?    @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  // Nome de quem fez, como aparecia no evento naquele momento
+  autorNome String
+  // gasto_criado, gasto_editado, gasto_excluido, pagamento_registrado,
+  // pagamento_desfeito, pessoa_adicionada, pessoa_removida, pessoa_entrou,
+  // comprovante_anexado, evento_criado, evento_editado
+  tipo      String
+  texto     String
+  createdAt DateTime @default(now())
+
+  @@index([eventoId, createdAt, id])
 }

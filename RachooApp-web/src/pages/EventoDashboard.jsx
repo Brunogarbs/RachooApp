@@ -10,6 +10,7 @@ import ValorAnimado from "../components/ValorAnimado";
 import Carimbo from "../components/Carimbo";
 import ConvidarFolha from "../components/ConvidarFolha";
 import PagarFolha from "../components/PagarFolha";
+import HistoricoFolha from "../components/HistoricoFolha";
 import Comprovantes from "../components/Comprovantes";
 import BarraTopo from "../components/BarraTopo";
 import Avatar from "../components/Avatar";
@@ -125,6 +126,7 @@ export default function EventoDashboard() {
   const [convidando, setConvidando] = useState(() => busca.get("convidar") === "1");
   const [pagando, setPagando] = useState(null);
   const [explicando, setExplicando] = useState(null);
+  const [vendoHistorico, setVendoHistorico] = useState(false);
   const [editandoPessoa, setEditandoPessoa] = useState(null);
   // { valor, de, para } enquanto o carimbo de "Pago" está na tela
   const [comemoracao, setComemoracao] = useState(null);
@@ -357,6 +359,10 @@ export default function EventoDashboard() {
                     Meus dados e PIX
                   </Link>
                 )}
+                <button type="button" className="atalho" onClick={() => setVendoHistorico(true)}>
+                  <span className="atalho-icone"><Icone nome="relogio" /></span>
+                  Histórico
+                </button>
                 {ehDono && (
                   <button type="button" className="atalho" onClick={() => setEditandoEvento(true)}>
                     <span className="atalho-icone"><Icone nome="editar" /></span>
@@ -726,6 +732,7 @@ export default function EventoDashboard() {
           onPago={pago}
         />
       )}
+      {vendoHistorico && <HistoricoFolha eventoId={eventoId} onClose={() => setVendoHistorico(false)} />}
       {explicando && (
         <ExplicacaoFolha
           transferencia={explicando}

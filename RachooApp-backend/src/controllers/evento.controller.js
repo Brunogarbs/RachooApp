@@ -6,6 +6,7 @@ import { criarExemplos } from "../services/exemplos.service.js";
 import { gerarCodigoConvite } from "../utils/verificacao.js";
 import { buscarDadosEvento, calcularSaldos } from "../services/divisao.service.js";
 import { paraReais } from "../utils/dinheiro.js";
+import { listarHistorico, registrar } from "../services/historico.service.js";
 
 const ICONE_MAXIMO = 16;
 const DESCRICAO_MAXIMA = 280;
@@ -51,6 +52,7 @@ export async function createEvento(req, res) {
       pessoas: { create: { nome: user.nome, email: user.email, userId: req.userId } }
     }
   });
+  await registrar({ eventoId: evento.id, userId: req.userId, tipo: "evento_criado", texto: "criou o evento" });
 
   return res.status(201).json(evento);
 }
@@ -108,6 +110,14 @@ export async function updateEvento(req, res) {
     where: { id: evento.id },
     data: dados
   });
+  if (eventoAtualizado.nome !== evento.nome) {
+    await registrar({
+      eventoId: evento.id,
+      userId: req.userId,
+      tipo: "evento_editado",
+      texto: `renomeou o evento para "${eventoAtualizado.nome}"`
+    });
+  }
 
   return res.json(eventoAtualizado);
 }
@@ -189,4 +199,11 @@ export async function novoLinkConvite(req, res) {
   });
 
   return res.json({ codigoConvite: atualizado.codigoConvite });
+}
+
+// Histórico do evento: qualquer pessoa do evento vê. ?antes= pagina.
+export async function verHistorico(req, res) {
+  const acesso = await buscarAcessoEvento(req.params.id, req.userId);
+  const antes = typeof req.query.antes === "string" ? req.query.antes : null;
+  return res.json(await listarHistorico(acesso.evento.id, req.userId, antes));
 }
