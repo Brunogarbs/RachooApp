@@ -201,7 +201,7 @@ export default function EventoDashboard() {
     if (!window.confirm(`Mandar um lembrete por email para ${pessoa.nome}?`)) return;
     try {
       await api.post(`/pessoas/${pessoa.id}/lembrete`);
-      avisar(`Lembrete enviado para ${pessoa.nome}`);
+      avisar(`Lembrete enviado para ${pessoa.nome}. Se não chegar, peça para olhar o spam`);
     } catch (err) {
       avisar(mensagemErro(err), "erro");
     }
@@ -210,7 +210,7 @@ export default function EventoDashboard() {
   async function reenviarConvite(pessoa) {
     try {
       await api.post(`/pessoas/${pessoa.id}/convite`);
-      avisar(`Convite reenviado para ${pessoa.email}`);
+      avisar(`Convite reenviado para ${pessoa.email}. Se não chegar, peça para olhar o spam`);
     } catch (err) {
       avisar(mensagemErro(err), "erro");
     }

@@ -24,7 +24,7 @@ export default function ReenviarConfirmacao({ email, convite, esperarAntes = tru
     setMensagem("");
     try {
       await reenviarConfirmacao(email, convite);
-      setMensagem("Enviamos um novo link.");
+      setMensagem("Enviamos um novo link. Confira também o spam.");
       setFalta(INTERVALO);
     } catch (err) {
       setErro(mensagemErro(err));
@@ -35,7 +35,6 @@ export default function ReenviarConfirmacao({ email, convite, esperarAntes = tru
 
   return (
     <div className="reenviar">
-      <p className="suave pequeno">Não chegou? Olhe também no spam e na aba Promoções.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {mensagem && <p className="pequeno" role="status">{mensagem}</p>}
       <button

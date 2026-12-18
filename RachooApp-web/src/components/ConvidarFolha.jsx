@@ -27,7 +27,7 @@ export default function ConvidarFolha({ eventoId, nomeEvento, onClose, onAdicion
     try {
       const email = novaPessoa.email.trim().toLowerCase();
       const { data } = await api.post("/pessoas", { ...novaPessoa, email, eventoId });
-      if (data.conviteEnviado === true) avisar(`${data.nome} adicionado. Convite enviado para ${email}`);
+      if (data.conviteEnviado === true) avisar(`${data.nome} adicionado. Convite enviado para ${email}: se não chegar, peça para olhar o spam`);
       else if (data.conviteEnviado === false) avisar("Pessoa adicionada, mas o email não saiu agora. Tente reenviar.", "erro");
       else avisar(`${data.nome} adicionado ao evento`);
       setNovaPessoa(pessoaVazia);

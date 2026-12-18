@@ -2825,3 +2825,24 @@ a.linha-botao {
   margin-top: 16px;
   text-align: center;
 }
+
+/* aviso de spam: aparece sempre que dizemos que um email foi enviado */
+.aviso-spam {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  background: var(--dourado-claro);
+  color: var(--tinta);
+  font-size: var(--t-xs);
+  line-height: 1.45;
+  text-align: left;
+}
+
+.aviso-spam .icone {
+  flex: none;
+  margin-top: 1px;
+  color: var(--sobre-dourado);
+}
