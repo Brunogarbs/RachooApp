@@ -28,6 +28,7 @@ export function SeletorTema() {
 const LINKS = [
   { to: "/eventos", icone: "casa", label: "Meus eventos" },
   { to: "/conta", icone: "pessoa", label: "Minha conta" },
+  { to: "/conta#pix", icone: "pagamento", label: "Minha chave PIX" },
   { to: "/como-funciona", icone: "ajuda", label: "Como funciona" }
 ];
 
@@ -73,7 +74,13 @@ export default function MenuLateral({ onClose }) {
         <ul className="menu-links">
           {LINKS.map(l => (
             <li key={l.to}>
-              <NavLink to={l.to} end onClick={onClose} className="menu-link">
+              <NavLink
+                to={l.to}
+                end
+                onClick={onClose}
+                // Links com # (seção da página) não ficam marcados como "a página atual"
+                className={({ isActive }) => `menu-link${isActive && !l.to.includes("#") ? " active" : ""}`}
+              >
                 <Icone nome={l.icone} />
                 {l.label}
                 <Icone nome="chevron" tamanho={16} className="menu-seta" />

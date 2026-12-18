@@ -79,7 +79,7 @@ export default function MeusDados() {
           <form className="cartao cartao-form" style={{ marginTop: 18 }} onSubmit={salvar}>
             <CamposPessoa pessoa={dados} onChange={setDados} emailFixo />
             <p className="suave pequeno" style={{ marginBottom: 16 }}>
-              O email é o da sua conta. O nome e o PIX valem só para este evento.
+              O nome vale só para este evento. A chave PIX é da sua conta e vale em todos os seus eventos.
             </p>
             <button className="btn btn-largo" disabled={salvando}>
               <Icone nome="certo" tamanho={18} />

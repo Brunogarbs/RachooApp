@@ -120,8 +120,9 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/convites/:codigo/entrar` | `{ pessoaId? }`: entra como uma das vagas ou como pessoa nova → `{ eventoId }` |
 | POST | `/eventos/:id/convite/novo` | Gera link de convite novo (o antigo para de funcionar) |
 | POST | `/pessoas/:id/convite` | Reenvia o convite por email (1 por minuto) |
-| GET | `/me` | Usuário logado |
+| GET | `/me` | Usuário logado (inclui a chave PIX da conta) |
 | PUT | `/me` | Trocar o nome `{ nome }` |
+| PUT | `/me/pix` | Chave PIX da conta `{ pixTipo, pixChave }`: vale em todos os eventos da pessoa e entra no histórico de cada um |
 | PUT | `/me/senha` | Trocar a senha `{ senhaAtual, novaSenha }` → `{ token, user }`: os outros aparelhos saem, este recebe um token novo |
 | POST | `/me/sair-de-todos` | Invalida todos os tokens da conta (inclusive o atual) |
 | DELETE | `/me` | Excluir a conta `{ senha }`: apaga os eventos que a pessoa organiza; nos outros ela fica sem conta vinculada |
@@ -140,7 +141,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/dashboard/evento/:eventoId` | Resumo, saldos, acerto, pagamentos e gastos (dono e participantes) |
 | POST | `/pagamentos` | Registrar pagamento `{ eventoId, deId, paraId, valor }` (não pode passar do pendente) |
 | DELETE | `/pagamentos/:id` | Desfazer pagamento |
-| GET/PUT | `/pessoas/meus-dados/:eventoId` | Quem participa vê e edita o próprio nome e PIX no evento |
+| GET/PUT | `/pessoas/meus-dados/:eventoId` | Quem participa vê e edita o próprio nome no evento; o PIX enviado aqui vira o PIX da conta |
 | POST | `/pessoas/:id/lembrete` | Lembrete de pagamento por email (organizador ou quem tem a receber; 1 por hora) |
 | GET/PUT/DELETE | `/eventos/:id/foto` | Foto do evento (PUT com a imagem no corpo, até 1 MB; só o organizador muda) |
 | GET | `/eventos/:id/historico?antes=` | Histórico do evento (quem lançou, editou ou excluiu gastos, pagamentos, pessoas, troca de PIX), 30 por página do mais novo ao mais antigo; `antes` = id do último item. Qualquer pessoa do evento vê |

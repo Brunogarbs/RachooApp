@@ -83,3 +83,19 @@ export async function listarHistorico(eventoId, userId, antes) {
     mais: itens.length > LIMITE
   };
 }
+
+// Histórico: mudança de nome e de chave PIX (a de PIX importa para a
+// confiança do grupo: todos veem quem trocou a chave de quem).
+export async function registrarMudancasPessoa(antes, depois, userId) {
+  const eventoId = antes.eventoId;
+  if (antes.nome !== depois.nome) {
+    await registrar({ eventoId, userId, tipo: "pessoa_editada", texto: `mudou o nome de ${antes.nome} para ${depois.nome}` });
+  }
+  if (antes.pixChave !== depois.pixChave || antes.pixTipo !== depois.pixTipo) {
+    const propria = antes.userId === userId;
+    const acao = depois.pixChave ? (propria ? "atualizou a chave PIX" : `mudou a chave PIX de ${depois.nome}`)
+      : (propria ? "removeu a chave PIX" : `removeu a chave PIX de ${depois.nome}`);
+    // Quem teve a chave trocada por outra pessoa fica sabendo na hora
+    await registrar({ eventoId, userId, tipo: "pix_alterado", texto: acao, avisar: propria ? null : [antes.userId] });
+  }
+}

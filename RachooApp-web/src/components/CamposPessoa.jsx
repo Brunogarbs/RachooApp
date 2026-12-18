@@ -72,28 +72,56 @@ function BuscaPorEmail({ pessoa, onChange }) {
 
 const ehDocumento = tipo => tipo === "CPF" || tipo === "CNPJ";
 
-export default function CamposPessoa({ pessoa, onChange, buscar = false, emailFixo = false }) {
-  const editar = campo => e => onChange({ ...pessoa, [campo]: e.target.value });
-  const tipoSelecionado = ehDocumento(pessoa.pixTipo) ? "DOC" : pessoa.pixTipo || "";
+// Tipo e chave do PIX (com máscara e teclado certo). valor: { pixTipo, pixChave }
+export function CamposPix({ valor, onChange }) {
+  const tipoSelecionado = ehDocumento(valor.pixTipo) ? "DOC" : valor.pixTipo || "";
   const tipoPix = PIX_TIPOS.find(t => t.value === tipoSelecionado);
 
   function trocarTipo(e) {
-    const valor = e.target.value;
-    const pixTipo = valor === "DOC" ? tipoDoDocumento(pessoa.pixChave) : valor;
+    const escolhido = e.target.value;
+    const pixTipo = escolhido === "DOC" ? tipoDoDocumento(valor.pixChave) : escolhido;
     // Ao trocar de tipo, a chave antiga quase nunca serve
-    onChange({ ...pessoa, pixTipo, pixChave: "" });
+    onChange({ ...valor, pixTipo, pixChave: "" });
   }
 
   function editarChave(e) {
-    const valor = e.target.value;
-    if (ehDocumento(pessoa.pixTipo)) {
-      onChange({ ...pessoa, pixTipo: tipoDoDocumento(valor), pixChave: mascaraDocumento(valor) });
-    } else if (pessoa.pixTipo === "TELEFONE") {
-      onChange({ ...pessoa, pixChave: mascaraTelefone(valor) });
+    const digitado = e.target.value;
+    if (ehDocumento(valor.pixTipo)) {
+      onChange({ ...valor, pixTipo: tipoDoDocumento(digitado), pixChave: mascaraDocumento(digitado) });
+    } else if (valor.pixTipo === "TELEFONE") {
+      onChange({ ...valor, pixChave: mascaraTelefone(digitado) });
     } else {
-      onChange({ ...pessoa, pixChave: valor });
+      onChange({ ...valor, pixChave: digitado });
     }
   }
+
+  return (
+    <div className="campo-linha">
+      <label className="campo">
+        <span>Tipo do PIX</span>
+        <select value={tipoSelecionado} onChange={trocarTipo}>
+          <option value="">Escolha</option>
+          {PIX_TIPOS.map(t => (
+            <option key={t.value} value={t.value}>{t.label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="campo">
+        <span>Chave PIX</span>
+        <input
+          value={valor.pixChave || ""}
+          onChange={editarChave}
+          placeholder={valor.pixTipo === "CNPJ" ? "00.000.000/0000-00" : tipoPix?.exemplo}
+          inputMode={tipoPix?.teclado}
+          autoCapitalize="off"
+        />
+      </label>
+    </div>
+  );
+}
+
+export default function CamposPessoa({ pessoa, onChange, buscar = false, emailFixo = false, semPix = false }) {
+  const editar = campo => e => onChange({ ...pessoa, [campo]: e.target.value });
   return (
     <>
       <div className="campo-linha">
@@ -114,28 +142,7 @@ export default function CamposPessoa({ pessoa, onChange, buscar = false, emailFi
         </label>
       </div>
       {buscar && <BuscaPorEmail pessoa={pessoa} onChange={onChange} />}
-      <div className="campo-linha">
-        <label className="campo">
-          <span>Tipo do PIX</span>
-          <select value={tipoSelecionado} onChange={trocarTipo}>
-            <option value="">Escolha</option>
-            {PIX_TIPOS.map(t => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          <span>Chave PIX</span>
-          <input
-            value={pessoa.pixChave || ""}
-            onChange={editarChave}
-            placeholder={pessoa.pixTipo === "CNPJ" ? "00.000.000/0000-00" : tipoPix?.exemplo}
-            inputMode={tipoPix?.teclado}
-            autoCapitalize="off"
-          />
-        </label>
-      </div>
+      {!semPix && <CamposPix valor={pessoa} onChange={onChange} />}
     </>
   );
 }
-

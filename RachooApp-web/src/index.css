@@ -601,6 +601,14 @@ select {
   transform: scale(0.95);
 }
 
+.fab-redondo {
+  justify-content: center;
+  width: 58px;
+  min-height: 58px;
+  height: 58px;
+  padding: 0;
+}
+
 .fab:disabled {
   opacity: 0.5;
 }
@@ -627,7 +635,7 @@ select {
 
 .abas-conteudo {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   max-width: var(--largura);
   height: var(--abas-altura);
   margin: 0 auto;
@@ -641,7 +649,8 @@ select {
   border: 0;
   background: none;
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: 10.5px;
+  white-space: nowrap;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1022,36 +1031,7 @@ button.item {
   font-weight: 500;
 }
 
-/* atalhos (convidar, editar) */
-.atalhos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 12px;
-  margin-top: 6px;
-}
-
-.atalho {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
-  color: var(--tinta);
-  font-weight: 600;
-  font-size: var(--t-sm);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.atalho:active {
-  transform: scale(0.97);
-}
-
+/* ícone em quadradinho (listas e avisos) */
 .atalho-icone {
   display: grid;
   place-items: center;
@@ -2667,4 +2647,12 @@ a.linha-botao {
 
 .aceite-caixa a {
   color: var(--caneta);
+}
+
+.historico {
+  padding: 16px;
+}
+
+.menu-adicionar {
+  margin: 0;
 }

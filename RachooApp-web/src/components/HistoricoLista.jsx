@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { mensagemErro } from "../api/api";
 import { agruparPorDia, iconeDaAtividade } from "../utils/historico";
-import Folha from "./Folha";
 import Icone from "./Icone";
 
 const hora = data => new Date(data).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-// Tudo o que aconteceu no evento, do mais novo para o mais antigo
-export default function HistoricoFolha({ eventoId, onClose }) {
+// Tudo o que aconteceu no evento, do mais novo para o mais antigo (aba Histórico)
+export default function HistoricoLista({ eventoId }) {
   const [itens, setItens] = useState([]);
   const [mais, setMais] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -32,7 +31,7 @@ export default function HistoricoFolha({ eventoId, onClose }) {
   }, [carregar]);
 
   return (
-    <Folha titulo="Histórico" onClose={onClose}>
+    <div className="cartao historico">
       {erro && <p className="erro" role="alert">{erro}</p>}
       {!carregando && !erro && itens.length === 0 && (
         <p className="suave historico-vazio">
@@ -61,6 +60,6 @@ export default function HistoricoFolha({ eventoId, onClose }) {
           Carregar mais
         </button>
       )}
-    </Folha>
+    </div>
   );
 }

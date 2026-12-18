@@ -10,27 +10,12 @@ import {
   lembreteEnviadoHaPouco
 } from "../services/convite.service.js";
 import { calcularDivisaoFinal } from "../services/divisao.service.js";
-import { registrar } from "../services/historico.service.js";
+import { registrar, registrarMudancasPessoa } from "../services/historico.service.js";
+import { aplicarPixDaConta, completarPixDaConta } from "../services/pixConta.service.js";
 import { notificar } from "../services/push.service.js";
 
-// Histórico: mudança de nome e de chave PIX (a de PIX importa para a
-// confiança do grupo: todos veem quem trocou a chave de quem).
-async function registrarMudancasPessoa(antes, depois, userId) {
-  const eventoId = antes.eventoId;
-  if (antes.nome !== depois.nome) {
-    await registrar({ eventoId, userId, tipo: "pessoa_editada", texto: `mudou o nome de ${antes.nome} para ${depois.nome}` });
-  }
-  if (antes.pixChave !== depois.pixChave || antes.pixTipo !== depois.pixTipo) {
-    const propria = antes.userId === userId;
-    const acao = depois.pixChave ? (propria ? "atualizou a chave PIX" : `mudou a chave PIX de ${depois.nome}`)
-      : (propria ? "removeu a chave PIX" : `removeu a chave PIX de ${depois.nome}`);
-    // Quem teve a chave trocada por outra pessoa fica sabendo na hora
-    await registrar({ eventoId, userId, tipo: "pix_alterado", texto: acao, avisar: propria ? null : [antes.userId] });
-  }
-}
-
 // Valida/normaliza os campos de PIX. Retorna { erro } ou { pixTipo, pixChave }
-function lerPix(body) {
+export function lerPix(body) {
   const pixTipo = texto(body?.pixTipo) || null;
   const pixChave = texto(body?.pixChave) || null;
 
@@ -109,6 +94,8 @@ export async function createPessoa(req, res) {
   }
 
   await registrar({ eventoId: evento.id, userId: req.userId, tipo: "pessoa_adicionada", texto: `adicionou ${pessoa.nome}` });
+
+  if (pessoa.userId && !pessoa.pixChave) await completarPixDaConta(pessoa.userId);
 
   return res.status(201).json({ ...pessoa, conviteEnviado });
 }
@@ -236,6 +223,8 @@ export async function updatePessoa(req, res) {
     data
   });
   await registrarMudancasPessoa(pessoa, pessoaAtualizada, req.userId);
+  // Email trocado para o de alguém com conta: o PIX da conta vem junto
+  if (pessoaAtualizada.userId && !pessoaAtualizada.pixChave) await completarPixDaConta(pessoaAtualizada.userId);
 
   return res.json(pessoaAtualizada);
 }
@@ -322,15 +311,17 @@ export async function atualizarMeusDados(req, res) {
       return res.status(400).json({ error: "Nome é obrigatório" });
     }
   }
+  let pixDaConta = null;
   if (req.body?.pixTipo !== undefined || req.body?.pixChave !== undefined) {
     const pix = lerPix(req.body);
     if (pix.erro) {
       return res.status(400).json({ error: pix.erro });
     }
-    data.pixTipo = pix.pixTipo;
-    data.pixChave = pix.pixChave;
+    pixDaConta = { pixTipo: pix.pixTipo, pixChave: pix.pixChave };
   }
 
+  // A chave PIX é da conta: vale para todos os eventos
+  if (pixDaConta) await aplicarPixDaConta(req.userId, pixDaConta);
   const antes = await prisma.pessoa.findUnique({ where: { id: acesso.minhaPessoaId } });
   const pessoa = await prisma.pessoa.update({
     where: { id: acesso.minhaPessoaId },

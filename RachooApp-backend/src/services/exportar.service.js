@@ -24,7 +24,7 @@ const ACOES = {
 export async function exportarDados(userId) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { nome: true, email: true, createdAt: true, emailVerificadoEm: true, termosAceitosEm: true, googleId: true, senha: true }
+    select: { nome: true, email: true, createdAt: true, emailVerificadoEm: true, termosAceitosEm: true, googleId: true, senha: true, pixTipo: true, pixChave: true }
   });
 
   const minhasPessoas = await prisma.pessoa.findMany({
@@ -98,7 +98,8 @@ export async function exportarDados(userId) {
       emailConfirmadoEm: user.emailVerificadoEm,
       entraComGoogle: Boolean(user.googleId),
       temSenha: Boolean(user.senha),
-      termosAceitosEm: user.termosAceitosEm
+      termosAceitosEm: user.termosAceitosEm,
+      chavePix: user.pixChave ? { tipo: user.pixTipo, chave: user.pixChave } : null
     },
     eventos: saidaEventos,
     // Só o tipo: o texto do histórico cita outras pessoas
