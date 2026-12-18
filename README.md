@@ -112,6 +112,7 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/auth/confirmar-email` | `{ token, senha }` (token do link) → `{ token, user }` |
 | POST | `/auth/reenviar-confirmacao` | `{ email }` → sempre `202` (no máximo 1 email por minuto por conta) |
 | POST | `/auth/esqueci-senha` | `{ email }` → sempre `202`; manda link para criar senha nova (vale 1h) |
+| POST | `/auth/google` | `{ credencial, convite? }` (ID token do botão do Google) → `{ token, user, novo }`. Cria a conta já confirmada ou entra na conta com o mesmo email |
 | POST | `/auth/redefinir-senha` | `{ token, senha }` → `{ token, user }` (também confirma o email) |
 | GET | `/me/buscar-usuario?email=` | `{ cadastrado, nome? }`: se o email já tem conta confirmada |
 | GET | `/convites/:codigo` | Público: `{ evento, organizador }` do link de convite |
@@ -145,6 +146,13 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
 | GET | `/comprovantes/:id` | Baixar o arquivo (qualquer pessoa do evento) |
 | DELETE | `/comprovantes/:id` | Apagar comprovante |
+
+### Login com Google
+
+1. No [Google Cloud Console](https://console.cloud.google.com/): APIs e serviços → Credenciais → Criar ID do cliente OAuth → Aplicativo da Web. Em "Origens JavaScript autorizadas", coloque o endereço do site (ex.: `https://rachoo-app.vercel.app`) e, para testar local, `http://localhost:5173`.
+2. Coloque o Client ID (termina em `.apps.googleusercontent.com`, é público) como `GOOGLE_CLIENT_ID` no **Render** (a API confere os tokens) e na **Vercel** (o build mostra o botão). Refaça o deploy dos dois.
+
+Sem `GOOGLE_CLIENT_ID`, o botão não aparece e `/auth/google` responde `503`. Quem entra só pelo Google não tem senha: pode criar uma pelo link de "esqueci minha senha" e, para excluir a conta, confirma entrando de novo pelo Google.
 
 ### Segurança
 

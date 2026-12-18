@@ -2258,3 +2258,44 @@ textarea:focus {
   padding-top: 12px;
   border-top: 0.5px solid var(--linha);
 }
+
+/* ---------- login com Google ---------- */
+
+.botao-google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  margin: 4px 0 0;
+  color-scheme: normal; /* o iframe do Google não herda o tema escuro */
+}
+
+.botao-google-falhou {
+  text-align: center;
+  margin: 4px 0 0;
+}
+
+.divisor-ou {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--tinta-suave);
+  font-size: var(--t-xs);
+}
+
+.divisor-ou::before,
+.divisor-ou::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--linha);
+}
+
+.aviso-google-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  color: var(--recebe);
+  font-weight: 600;
+}

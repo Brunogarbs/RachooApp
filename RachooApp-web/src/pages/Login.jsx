@@ -1,4 +1,4 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useCallback } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext";
 import { mensagemErro } from "../api/api";
@@ -6,9 +6,11 @@ import ReenviarConfirmacao from "../components/ReenviarConfirmacao";
 import { codigoDoVoltar, destinoSeguro } from "../utils/voltar";
 import { CampoSenha, CamposSenhaNova } from "../components/CampoSenha";
 import { senhaValida } from "../utils/senha";
+import BotaoGoogle from "../components/BotaoGoogle";
+import { googleDisponivel } from "../utils/google";
 
 export default function Login() {
-  const { login, register, esqueciSenha } = useContext(AuthContext);
+  const { login, entrarComGoogle, register, esqueciSenha } = useContext(AuthContext);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   // ?voltar=/convite/abc: depois de entrar, volta para o convite
@@ -28,8 +30,27 @@ export default function Login() {
   // Resposta do cadastro: { email, emailEnviado }
   const [cadastrado, setCadastrado] = useState(null);
 
+  // Entrando pelo Google: o próprio comGoogle decide para onde ir
+  const [saindo, setSaindo] = useState(false);
+
+  const comGoogle = useCallback(async credencial => {
+    setErro("");
+    setEnviando(true);
+    setSaindo(true);
+    try {
+      await entrarComGoogle(credencial, convite);
+      // Veio de um convite: volta para ele (e de lá para "meus dados")
+      navigate(convite ? `/convite/${encodeURIComponent(convite)}?novo=1` : voltar || "/eventos", { replace: true });
+    } catch (err) {
+      setErro(mensagemErro(err));
+      setEnviando(false);
+      setSaindo(false);
+    }
+  }, [entrarComGoogle, convite, voltar, navigate]);
+
   // Já logado: não mostra a tela de login
   if (localStorage.getItem("token")) {
+    if (saindo) return null;
     return <Navigate to={voltar || "/eventos"} replace />;
   }
 
@@ -160,6 +181,13 @@ export default function Login() {
       <p className="entrada-lema">
         {convite ? "Entre para participar do evento." : "Racha a conta. Acerta no PIX."}
       </p>
+
+      {googleDisponivel && (
+        <>
+          <BotaoGoogle onCredencial={comGoogle} texto={cadastro ? "signup_with" : "continue_with"} />
+          <div className="divisor-ou"><span>ou com email</span></div>
+        </>
+      )}
 
       <form onSubmit={handleSubmit}>
         {cadastro && (

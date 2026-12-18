@@ -32,3 +32,6 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      # Login com Google: o Client ID do Google Cloud (o mesmo da Vercel)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
