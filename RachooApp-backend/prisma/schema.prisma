@@ -39,6 +39,7 @@ model Evento {
   pessoas    Pessoa[]
   gastos     Gasto[]
   pagamentos Pagamento[]
+  comprovantes Comprovante[]
   createdAt  DateTime    @default(now())
 }
 
@@ -78,8 +79,9 @@ model Gasto {
   eventoId String
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
-  divisoes  Divisao[]
-  createdAt DateTime  @default(now())
+  divisoes     Divisao[]
+  comprovantes Comprovante[]
+  createdAt    DateTime  @default(now())
 }
 
 model Divisao {
@@ -107,5 +109,34 @@ model Pagamento {
   paraId String
   para   Pessoa @relation("PagamentoPara", fields: [paraId], references: [id], onDelete: Cascade)
 
+  comprovantes Comprovante[]
+  createdAt    DateTime      @default(now())
+}
+
+// Foto ou PDF anexado a um gasto (nota, cupom) ou a um pagamento (comprovante
+// do PIX). Fica no próprio banco: as imagens já chegam comprimidas pelo app.
+model Comprovante {
+  id      String @id @default(uuid())
+  nome    String
+  // image/jpeg, image/png, image/webp ou application/pdf
+  tipo    String
+  tamanho Int
+  dados   Bytes
+
+  eventoId String
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  gastoId String?
+  gasto   Gasto?  @relation(fields: [gastoId], references: [id], onDelete: Cascade)
+
+  pagamentoId String?
+  pagamento   Pagamento? @relation(fields: [pagamentoId], references: [id], onDelete: Cascade)
+
+  // Usuário que anexou (pode apagar o que mandou)
+  enviadoPorId String?
+
   createdAt DateTime @default(now())
+
+  @@index([gastoId])
+  @@index([pagamentoId])
 }

@@ -120,6 +120,8 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | POST | `/eventos/:id/convite/novo` | Gera link de convite novo (o antigo para de funcionar) |
 | POST | `/pessoas/:id/convite` | Reenvia o convite por email (1 por minuto) |
 | GET | `/me` | Usuário logado |
+| PUT | `/me` | Trocar o nome `{ nome }` |
+| PUT | `/me/senha` | Trocar a senha `{ senhaAtual, novaSenha }` |
 | GET/POST | `/eventos` | Listar (próprios e como participante, com `papel`) / criar `{ nome }` |
 | POST | `/eventos/exemplos` | Cria 3 eventos de exemplo (só se o usuário ainda não organiza nenhum evento; senão `409`) |
 | GET/PUT/DELETE | `/eventos/:id` | Detalhar / renomear / excluir (cascata) |
@@ -135,6 +137,9 @@ Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.
 | GET | `/dashboard/evento/:eventoId` | Resumo, saldos, acerto, pagamentos e gastos (dono e participantes) |
 | POST | `/pagamentos` | Registrar pagamento `{ eventoId, deId, paraId, valor }` (não pode passar do pendente) |
 | DELETE | `/pagamentos/:id` | Desfazer pagamento |
+| POST | `/comprovantes?gastoId=` ou `?pagamentoId=` | Anexar comprovante: o corpo é o arquivo (JPG, PNG, WEBP ou PDF, até 3 MB, até 5 por item); header opcional `x-nome-arquivo` |
+| GET | `/comprovantes/:id` | Baixar o arquivo (qualquer pessoa do evento) |
+| DELETE | `/comprovantes/:id` | Apagar comprovante |
 
 Valores em dinheiro são guardados no banco em **centavos** (`valorCentavos`, inteiro); a API recebe e devolve `valor` em reais.
 

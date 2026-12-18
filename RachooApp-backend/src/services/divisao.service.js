@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { paraReais } from "../utils/dinheiro.js";
+import { resumoComprovante } from "../utils/serializar.js";
 
 function dadosPessoa(p) {
   return { id: p.id, nome: p.nome, pixTipo: p.pixTipo, pixChave: p.pixChave };
@@ -84,13 +85,18 @@ export async function buscarDadosEvento(eventoId) {
       where: { eventoId },
       include: {
         pagoPor: resumoPessoa,
-        divisoes: { include: { pessoa: resumoPessoa } }
+        divisoes: { include: { pessoa: resumoPessoa } },
+        comprovantes: { ...resumoComprovante, orderBy: { createdAt: "asc" } }
       },
       orderBy: { createdAt: "desc" }
     }),
     prisma.pagamento.findMany({
       where: { eventoId },
-      include: { de: resumoPessoa, para: resumoPessoa },
+      include: {
+        de: resumoPessoa,
+        para: resumoPessoa,
+        comprovantes: { ...resumoComprovante, orderBy: { createdAt: "asc" } }
+      },
       orderBy: { createdAt: "desc" }
     })
   ]);

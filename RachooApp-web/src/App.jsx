@@ -8,6 +8,8 @@ import RedefinirSenha from "./pages/RedefinirSenha";
 import Convite from "./pages/Convite";
 import Eventos from "./pages/Eventos";
 import EventoDashboard from "./pages/EventoDashboard";
+import Conta from "./pages/Conta";
+import ComoFunciona from "./pages/ComoFunciona";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Acordando from "./components/Acordando";
 
@@ -25,6 +27,8 @@ export default function App() {
             <Route path="/convite/:codigo" element={<Convite />} />
             <Route path="/eventos" element={<ProtectedRoute><Eventos /></ProtectedRoute>} />
             <Route path="/eventos/:id" element={<ProtectedRoute><EventoDashboard /></ProtectedRoute>} />
+            <Route path="/conta" element={<ProtectedRoute><Conta /></ProtectedRoute>} />
+            <Route path="/como-funciona" element={<ProtectedRoute><ComoFunciona /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/eventos" replace />} />
           </Routes>
         </BrowserRouter>

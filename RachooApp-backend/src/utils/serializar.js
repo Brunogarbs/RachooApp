@@ -13,3 +13,6 @@ export function serializarGasto(gasto) {
 }
 
 export const serializarPagamento = comValor;
+
+// Dados do comprovante sem o arquivo (o arquivo vem por GET /comprovantes/:id)
+export const resumoComprovante = { select: { id: true, nome: true, tipo: true, tamanho: true, createdAt: true } };
