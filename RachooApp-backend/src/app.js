@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { Prisma } from "@prisma/client";
+import { HttpError } from "./utils/http.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import eventoRoutes from "./routes/evento.routes.js";
@@ -56,7 +57,8 @@ app.use((err, req, res, next) => {
   if (err.type === "entity.too.large") {
     return res.status(413).json({ error: "Requisição grande demais" });
   }
-  if (err.status && err.status < 500) {
+  // Erros previstos pelo código (inclusive 503 "não configurado")
+  if (err instanceof HttpError || (err.status && err.status < 500)) {
     return res.status(err.status).json({ error: err.message });
   }
 
