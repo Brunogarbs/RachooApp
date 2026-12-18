@@ -13,6 +13,7 @@ import { senhaValida } from "../utils/senha";
 import BotaoGoogle from "../components/BotaoGoogle";
 import AppNotificacoes from "../components/AppNotificacoes";
 import MinhaChavePix from "../components/MinhaChavePix";
+import AvisoSpam from "../components/AvisoSpam";
 
 export default function Conta() {
   const { user, atualizarUsuario, trocarSenha: trocarMinhaSenha, esqueciSenha, logout } = useContext(AuthContext);
@@ -162,7 +163,10 @@ export default function Conta() {
               mandamos um link para <strong>{user?.email}</strong>.
             </p>
             {linkSenhaEnviado ? (
-              <p className="suave pequeno" role="status">Link enviado. Ele vale por 1 hora; olhe também no spam.</p>
+              <>
+                <p className="suave pequeno" role="status">Link enviado para {user?.email}. Ele vale por 1 hora.</p>
+                <AvisoSpam />
+              </>
             ) : (
               <button type="button" className="btn btn-largo btn-cinza" onClick={criarSenha}>
                 <Icone nome="cadeado" tamanho={18} />

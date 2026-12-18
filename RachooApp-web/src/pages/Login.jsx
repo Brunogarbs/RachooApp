@@ -9,6 +9,7 @@ import { senhaValida } from "../utils/senha";
 import BotaoGoogle from "../components/BotaoGoogle";
 import { googleDisponivel } from "../utils/google";
 import Marca from "../components/Marca";
+import AvisoSpam from "../components/AvisoSpam";
 
 export default function Login() {
   const { login, entrarComGoogle, register, esqueciSenha } = useContext(AuthContext);
@@ -109,6 +110,7 @@ export default function Login() {
             {" "}<strong>Confirmar meu email</strong> para ativar sua conta.
           </p>
         )}
+        {cadastrado?.emailEnviado !== false && <AvisoSpam />}
         <ReenviarConfirmacao
           email={cadastrado?.email}
           convite={convite}
@@ -131,8 +133,9 @@ export default function Login() {
         <h1 className="entrada-lema">Confira seu email</h1>
         <p className="entrada-texto">
           Se houver uma conta com <strong>{email}</strong>, enviamos um link para criar uma nova senha.
-          Ele vale por 1 hora. Olhe também no spam.
+          Ele vale por 1 hora.
         </p>
+        <AvisoSpam />
         <button type="button" className="btn btn-largo" onClick={() => irPara("login")}>
           Voltar para o login
         </button>
