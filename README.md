@@ -113,6 +113,14 @@ Siga nesta ordem: cada passo usa uma URL do anterior.
 - Novas migrations rodam sozinhas a cada deploy da API (no start).
 - Contas criadas antes da confirmação por email já valem como confirmadas.
 
+## SEO
+
+- `npm run build` gera o site e, em seguida, **pré-renderiza** as páginas públicas (`/`, `/termos`, `/privacidade`) com o próprio React (`src/prerender.jsx` + `scripts/prerender.mjs`). Cada uma sai com título, descrição, endereço canônico e Open Graph. A página inicial também leva dados estruturados (app, organização e perguntas frequentes, de `src/utils/perguntas.js`).
+- As telas do app usam o `app.html`, sem conteúdo e com `noindex`. O `robots.txt` deixa de fora eventos, conta, login e links de convite. O `sitemap.xml` é gerado no build.
+- O endereço oficial é `https://rachooapp.com.br`: o `vercel.json` redireciona o www e o `rachoo-app.vercel.app` para ele.
+- A imagem de compartilhamento fica em `public/og-imagem.png` (1200×630).
+- Depois do deploy, cadastre o domínio no Google Search Console e envie `https://rachooapp.com.br/sitemap.xml`.
+
 ## Endpoints
 
 Todos, exceto `/auth/*` e `/health`, exigem `Authorization: Bearer <token>`.

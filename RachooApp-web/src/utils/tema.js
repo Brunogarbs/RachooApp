@@ -40,7 +40,8 @@ function assinar(fn) {
 
 // { preferencia, tema } — tema é o que está na tela (claro/escuro)
 export function useTema() {
-  const preferencia = useSyncExternalStore(assinar, lerPreferencia);
-  const tema = useSyncExternalStore(assinar, () => document.documentElement.dataset.tema);
+  // Terceiro argumento: valor na pré-renderização do build (sem navegador)
+  const preferencia = useSyncExternalStore(assinar, lerPreferencia, () => "sistema");
+  const tema = useSyncExternalStore(assinar, () => document.documentElement.dataset.tema, () => "claro");
   return { preferencia, tema };
 }

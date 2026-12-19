@@ -1,0 +1,13 @@
+# Rachoo App: só as páginas públicas interessam aos buscadores.
+# As telas do app (e os links de convite, que são pessoais) ficam de fora.
+User-agent: *
+Allow: /
+Disallow: /eventos
+Disallow: /conta
+Disallow: /convite/
+Disallow: /login
+Disallow: /confirmar-email
+Disallow: /redefinir-senha
+Disallow: /como-funciona
+
+Sitemap: https://rachooapp.com.br/sitemap.xml

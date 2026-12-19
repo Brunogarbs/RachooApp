@@ -18,11 +18,22 @@
         var escuro = p === "escuro" || (p !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
         if (escuro) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0f172a");
+        // Logado abrindo a página inicial (que vem pré-renderizada): direto para o app
+        if (location.pathname === "/" && localStorage.getItem("token")) location.replace("/eventos");
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Rachoo App: racha a conta, acerta no PIX</title>
     <meta name="description" content="Divida as contas do grupo e acerte pelo PIX. Viagem, churrasco, república: cada um vê quanto deve e paga com PIX copia e cola." />
+    <!-- prerender:cabeca -->
+    <meta property="og:site_name" content="Rachoo App" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://rachooapp.com.br/og-imagem.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Rachoo App: racha a conta, acerta no PIX" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
